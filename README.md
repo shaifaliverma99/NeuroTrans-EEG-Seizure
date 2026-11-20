@@ -83,7 +83,7 @@ Variants: `neurotrans`, `abl_no_{spatial,inception,transformer,stft,cwt,vision,f
 
 ## CHB-MIT notes
 * 18 bipolar channels common to all recordings are used (`seizure/data/chbmit.py`); recordings lacking one are skipped with a warning.
-* `chb21` is the same subject as `chb01` recorded 1.5 years later – consider excluding one from LOPO or say so in the paper.
+* `chb21` is the same subject as `chb01` recorded 1.5 years later. LOPO therefore drops chb21 from training *and* validation when chb01 is the test patient (and vice versa); see `eval.same_subject_groups`. Both still appear as test folds and in the averages, so report that these two folds come from one subject.
 * Default cache keeps all seizure files plus `neg_files_per_patient` seizure-free files per patient. False-alarm rates are
   computed over the hours actually evaluated, so state that number in the paper (raise `-1` for all files if disk allows).
 * The pipeline was tested end-to-end on CPU with CHB-MIT-format synthetic EDFs; it has **not** been run on a GPU or on the

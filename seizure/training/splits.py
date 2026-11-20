@@ -26,15 +26,28 @@ def make_folds(store, cfg, seed: int = 0, only=None) -> list[Fold]:
     raise ValueError(f"unknown protocol {proto}")
 
 
+DEFAULT_SAME_SUBJECT = [["chb01", "chb21"]]      # CHB-MIT: chb21 is chb01 recorded 1.5 years later
+
+
+def _same_subject_groups(cfg):
+    g = cfg.eval.get("same_subject_groups", None)
+    return DEFAULT_SAME_SUBJECT if g is None else [list(x) for x in g]
+
+
 def _lopo(store, cfg, seed, only):
     pats = [p for p in store.patients if store.patient_has_seizure(p)]
+    groups = _same_subject_groups(cfg)
     if len(pats) < 3:
         raise RuntimeError(f"LOPO needs >= 3 patients with seizures, found {pats}")
     folds = []
     for test_p in pats:
         if only and test_p not in only:
             continue
-        others = [p for p in pats if p != test_p]
+        # recordings of the same subject as the test patient must not appear in training OR validation
+        banned = {test_p} | {q for g in groups if test_p in g for q in g}
+        others = [p for p in pats if p not in banned]
+        if len(others) < 2:
+            raise RuntimeError(f"fold {test_p}: only {len(others)} other subjects remain after excluding {sorted(banned)}")
         rng = np.random.default_rng(1000 * seed + pats.index(test_p))
         nv = max(1, min(int(cfg.eval.n_val_patients), len(others) - 1))
         val = sorted(rng.choice(others, nv, replace=False).tolist())
@@ -43,7 +56,7 @@ def _lopo(store, cfg, seed, only):
         folds.append(Fold(
             name=test_p, train_idx=store.idx_of_patients(train, labelled_only=True),
             val_all=store.idx_of_patients(val), test_all=store.idx_of_patients([test_p]),
-            domain_key="patient", domain_map=dmap, info=dict(train=train, val=val, test=[test_p])))
+            domain_key="patient", domain_map=dmap, info=dict(train=train, val=val, test=[test_p], excluded_same_subject=sorted(banned - {test_p}))))
     return folds
 
 

@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
-# PIDF-Net default configuration.  Override anything from the command line:
-#   python run_lopo.py --set train.epochs=5 --set data.data_dir=/content/drive/MyDrive/chbmit
+# NeuroTrans default configuration.  Override anything from the command line:
+#   python run_experiments.py --set train.epochs=5 --set data.data_dir=/content/drive/MyDrive/chbmit
 # ---------------------------------------------------------------------------
 data:
   data_dir: ./chbmit_data        # folder that contains chb01/, chb02/, ... (each with *.edf + chbXX-summary.txt)
@@ -60,4 +60,6 @@ eval:
   collar_windows: 1              # dilate decisions by this many windows (collar post-processing)
   event_tolerance_sec: 10        # alarm counts if raised within [onset - tol, offset + tol]
   refractory_sec: 30             # alarms closer than this are merged
+  # recordings of one subject under several IDs: when one is the test patient the others are dropped from train+val
+  same_subject_groups: [[chb01, chb21]]
   seeds: [0]
