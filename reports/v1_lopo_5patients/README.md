@@ -5,7 +5,8 @@ Files verified against the official PhysioNet SHA-256 sums. 18 bipolar channels,
 0.5-40 Hz band-pass, per-recording robust normalisation. **All** seizure-free files kept (`neg_files_per_patient=-1`).
 
 **Protocol:** leave-one-patient-out; 1 validation patient per fold (early stopping on its AUPRC + threshold selection);
-the test patient is used once after training. Same-subject rule on (chb01/chb21). 3 seeds (0,1,2); seeds are averaged per
+the test patient is used once after training. The same-subject rule (chb01/chb21) is built in but was **not triggered**: chb21 is not among these 5 patients, so this run
+has no such leakage to remove and shows no effect of the rule. 3 seeds (0,1,2); seeds are averaged per
 patient first, so "+-" below is the std **across the 5 patients**.
 **Settings:** `configs/b200.yaml` + `eval.n_val_patients=1`, `data.neg_files_per_patient=-1`, `train.compile=false`
 (AdamW, lr 2e-3, wd 0.01, dropout 0.3, focal loss, <=30 epochs, patience 6; epochs chosen by validation early stopping only).
