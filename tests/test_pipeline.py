@@ -65,3 +65,13 @@ def test_classical(setup):
     fold = make_folds(store, cfg, only={"chb02"})[0]
     res, prob, _ = run_classical_fold(cfg, store, fold, "rf", 0)
     assert res["event"]["n_seizures"] > 0
+
+
+def test_same_subject_never_crosses_folds(setup):
+    cfg, store, _ = setup
+    cfg = load_config("configs/default.yaml", ["eval.n_val_patients=1", "eval.same_subject_groups=[[chb01, chb02]]"])
+    for f in make_folds(store, cfg):
+        if f.name in ("chb01", "chb02"):
+            twin = "chb02" if f.name == "chb01" else "chb01"
+            used = set(f.info["train"]) | set(f.info["val"])
+            assert twin not in used and twin in f.info["excluded_same_subject"]
