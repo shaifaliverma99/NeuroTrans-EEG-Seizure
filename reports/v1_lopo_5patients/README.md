@@ -28,8 +28,8 @@ See `summary_table.md` (also .csv/.tex), `per_patient_results.csv`, `per_fold_re
 * **NeuroTrans-Net does not beat the simple baselines on AUPRC** (CNN 0.449, SVM 0.374 vs 0.333). The differences are
   smaller than the across-patient spread, and with 5 patients the Wilcoxon test is unavailable (n<6), so no ranking is
   statistically supported.
-* NeuroTrans-Net has the **smallest across-patient AUPRC spread** among the competitive models (0.059) and the second
-  best event sensitivity of the neural models, but its pooled false-alarm rate (1.16/h) is worse than SVM/CNN/kNN.
+* NeuroTrans-Net has the **smallest across-patient AUPRC spread** among the competitive models (0.059) and the highest
+  event sensitivity of the neural models (0.849; kNN is higher overall at 0.908), but its pooled false-alarm rate (1.16/h) is worse than SVM/CNN/kNN.
 * TCN-BiGRU is near chance on AUPRC and had best epoch == last epoch in several folds (under-trained); v2 gives it a
   longer budget. Treat it as a weak baseline, not a representative TCN-BiGRU.
 * False alarms of 0.7-2/h are far above what a clinical system would accept.
