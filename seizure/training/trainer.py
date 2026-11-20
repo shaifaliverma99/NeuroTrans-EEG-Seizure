@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import math
+import os
 import time
 
 import numpy as np
@@ -67,8 +68,31 @@ def cls_loss(logits, y, kind, gamma):
     return bce.mean()
 
 
+_SHM_WARNED = False
+
+
+def _safe_num_workers(nw: int) -> int:
+    """DataLoader workers hand batches to the main process through /dev/shm. Docker containers default to 64 MB,
+    which makes workers die with 'Bus error' / 'No space left on device'. Fall back to in-process loading then."""
+    global _SHM_WARNED
+    if nw <= 0:
+        return 0
+    try:
+        st = os.statvfs("/dev/shm")
+        free = st.f_bavail * st.f_frsize
+    except OSError:
+        return nw
+    if free < 2 * 2**30:
+        if not _SHM_WARNED:
+            print(f"[warn] /dev/shm has only {free / 2**20:.0f} MB free -> using num_workers=0 "
+                  f"(start the container with --shm-size=16g to use {nw} workers)")
+            _SHM_WARNED = True
+        return 0
+    return nw
+
+
 def make_loader(ds, cfg, device, sampler=None, train=False, batch_size=None):
-    nw = int(cfg.train.num_workers)
+    nw = _safe_num_workers(int(cfg.train.num_workers))
     return DataLoader(ds, batch_size=batch_size or int(cfg.train.batch_size), sampler=sampler, shuffle=False,
                       num_workers=nw, pin_memory=device.type == "cuda", persistent_workers=nw > 0 and train,
                       drop_last=train, prefetch_factor=4 if nw > 0 else None)
