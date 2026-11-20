@@ -1,0 +1,63 @@
+# ---------------------------------------------------------------------------
+# PIDF-Net default configuration.  Override anything from the command line:
+#   python run_lopo.py --set train.epochs=5 --set data.data_dir=/content/drive/MyDrive/chbmit
+# ---------------------------------------------------------------------------
+data:
+  data_dir: ./chbmit_data        # folder that contains chb01/, chb02/, ... (each with *.edf + chbXX-summary.txt)
+  cache_dir: ./cache             # preprocessed windows are stored here (safe to delete)
+  patients: all                  # "all" = every chbXX folder found, or a list: [chb01, chb02, ...]
+  fs: 256                        # CHB-MIT sampling rate (files are resampled if different)
+  window_sec: 4.0
+  stride_sec: 4.0                # 4.0 = non-overlapping; 2.0 = 50% overlap (2x storage)
+  bandpass: [0.5, 40.0]          # Hz, zero-phase Butterworth
+  normalize: robust_file         # robust_file | zscore_file | none  (label-free, per-recording)
+  clip: 20.0                     # clip |x| after normalisation
+  min_overlap_sec: 2.0           # window is "seizure" if >= this many seconds overlap a seizure
+  neg_files_per_patient: 3       # seizure-free files kept per patient (evenly spaced). -1 = all
+  n_jobs: 2                      # parallel EDF readers while building the cache
+  feat_norm: patient             # patient | global | none   (label-free standardisation of handcrafted features)
+
+model:
+  variant: neurotrans            # see seizure/models/registry.py for all variants
+  d_model: 128                   # NeuroTrans embedding size
+  heads: 4
+  n_layers: 2                    # Conformer blocks
+  base_ch: 64                    # (SE-TCN-BiGRU baselines)
+  tcn_levels: 4
+  tcn_kernel: 5
+  gru_hidden: 64
+  feat_hidden: 128
+  dropout: 0.3
+  se_reduction: 4
+
+train:
+  epochs: 25
+  batch_size: 128
+  lr: 0.001
+  weight_decay: 0.01
+  neg_ratio: 4                   # every epoch: all seizure windows + neg_ratio x as many random non-seizure windows
+  patience: 6                    # early stopping on validation-patient AUPRC
+  num_workers: 4
+  eval_batch_size: 512
+  device: auto                   # auto | cuda | cpu
+  precision: auto                # auto -> bf16 on Ampere/Hopper/Blackwell (A100/H100/B200), fp16 on T4, fp32 on CPU
+  compile: false                 # torch.compile (can help on B200/H100; first epoch slower)
+  tf32: true
+  loss: focal                    # focal | bce
+  focal_gamma: 2.0
+  aux_weight: 0.3                # deep supervision of the two branches
+  adv_weight: 0.5                # max weight of gradient-reversal patient-adversarial loss
+  augment: true
+  grad_clip: 1.0
+
+eval:
+  protocol: lopo                 # lopo (leave-one-patient-out) | patient_specific (leave-one-seizure-file-out)
+  n_val_patients: 2              # validation patients (never the test patient) -> early stopping + threshold
+  threshold_criterion: f1        # f1 | youden | fixed
+  fixed_threshold: 0.5
+  smooth_k: 3                    # causal moving average over k windows (post-processing)
+  min_consecutive: 2             # windows above threshold needed to raise an alarm
+  collar_windows: 1              # dilate decisions by this many windows (collar post-processing)
+  event_tolerance_sec: 10        # alarm counts if raised within [onset - tol, offset + tol]
+  refractory_sec: 30             # alarms closer than this are merged
+  seeds: [0]

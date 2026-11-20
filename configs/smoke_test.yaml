@@ -1,0 +1,14 @@
+# CPU-only quick check on the synthetic data (a few minutes).
+_base_: default.yaml
+data:
+  data_dir: ./synthetic_chbmit
+  cache_dir: ./cache_smoke
+  neg_files_per_patient: 1
+  n_jobs: 1
+train:
+  epochs: 3
+  num_workers: 0
+  batch_size: 32
+  eval_batch_size: 64
+eval:
+  n_val_patients: 1

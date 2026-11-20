@@ -1,0 +1,16 @@
+# PyTorch: on Colab it is pre-installed. On a local NVIDIA B200 (Blackwell, sm_100) you need a CUDA >= 12.8 build:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+torch>=2.4
+numpy
+scipy
+scikit-learn
+mne
+pandas
+matplotlib
+pyyaml
+joblib
+tqdm
+tabulate
+# only needed for tests / synthetic smoke-test data:
+pyedflib
+pytest
