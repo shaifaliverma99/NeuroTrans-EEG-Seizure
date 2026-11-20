@@ -170,10 +170,11 @@ class NeuroTransNet(nn.Module):
     def __init__(self, n_channels=18, n_feats=163, n_domains=0, fs=256, d_model=128, heads=4, n_layers=2,
                  dropout=0.2, feat_hidden=128,
                  use_spatial=True, use_inception=True, use_transformer=True, use_stft=True, use_cwt=True,
-                 use_feat=True, use_gate=True, use_adv=True, **_):
+                 use_feat=True, use_gate=True, use_adv=True, gate_conf=True, mean_fusion=False, **_):
         super().__init__()
         d = d_model
         self.use_spatial, self.use_transformer, self.use_gate = use_spatial, use_transformer, use_gate
+        self.gate_conf, self.mean_fusion = gate_conf, mean_fusion      # controls: gate without confidence input / plain mean of experts
         self.use_adv = use_adv and n_domains >= 2
 
         # --- expert 1: spatio-temporal ---
@@ -205,8 +206,10 @@ class NeuroTransNet(nn.Module):
         self.M = M
         self.aux = nn.ModuleList([nn.Linear(d, 1) for _ in range(M)]) if M > 1 else nn.ModuleList()
         if M > 1:
-            if use_gate:
-                self.gate = nn.Sequential(nn.Linear(M * d + M, 64), nn.GELU(), nn.Linear(64, M))
+            if mean_fusion:
+                pass                                              # parameter-free: h = mean of the expert embeddings
+            elif use_gate:
+                self.gate = nn.Sequential(nn.Linear(M * d + (M if gate_conf else 0), 64), nn.GELU(), nn.Linear(64, M))
             else:
                 self.merge = nn.Sequential(nn.Linear(M * d, d), nn.GELU())
         self.head = nn.Sequential(nn.Dropout(dropout), nn.Linear(d, 64), nn.GELU(), nn.Linear(64, 1))
@@ -242,9 +245,12 @@ class NeuroTransNet(nn.Module):
         if self.M > 1:
             aux = [a(e).squeeze(-1) for a, e in zip(self.aux, embs)]
             out["aux"] = aux
-            if self.use_gate:
+            if self.mean_fusion:
+                h = torch.stack(embs, 1).mean(1)
+            elif self.use_gate:
                 conf = torch.stack([(torch.sigmoid(l.detach()) - 0.5).abs() * 2 for l in aux], -1)     # [B, M]
-                a = torch.softmax(self.gate(torch.cat(embs + [conf.to(embs[0].dtype)], -1)), -1)
+                g_in = torch.cat(embs + [conf.to(embs[0].dtype)], -1) if self.gate_conf else torch.cat(embs, -1)
+                a = torch.softmax(self.gate(g_in), -1)
                 h = (torch.stack(embs, 1) * a.unsqueeze(-1)).sum(1)
                 out["gate"] = a.detach()
             else:
