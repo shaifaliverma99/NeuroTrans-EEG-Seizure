@@ -14,3 +14,4 @@ tabulate
 # only needed for tests / synthetic smoke-test data:
 pyedflib
 pytest
+timescoring   # official SzCORE event scoring (rescore_szcore.py)

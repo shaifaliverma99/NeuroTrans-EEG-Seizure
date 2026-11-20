@@ -36,3 +36,10 @@ See `summary_table.md` (also .csv/.tex), `per_patient_results.csv`, `per_fold_re
 * Limits: 5 of 23 subjects, 27 seizures, 1 validation patient (noisy threshold/epoch choice), CPU/GPU nondeterminism,
   a validation patient in one fold is a test patient in another (so any tuning across folds is mildly optimistic).
   Results are NOT comparable to papers using other protocols (e.g. subject-wise k-fold, other patient subsets).
+
+## Event scoring under the SzCORE rules (`szcore/`)
+Same predictions, thresholds and post-processing as above; only the event counting changes (official `timescoring` package,
+`rescore_szcore.py`): any overlap with 30 s before / 60 s after tolerance, events closer than 90 s merged, events over 5 min split.
+False alarms are per **day** here (per hour in the table above uses a 10 s tolerance and a 30 s refractory period, so the two
+tables are not interchangeable). Even under these rules the false-alarm rate is 13-20 per day for the competitive models,
+which is far too high for clinical use. Precision is low (about 0.3-0.45) for every model.
