@@ -1,0 +1,13 @@
+# NVIDIA B200 (or H100/A100 80GB) workstation / server: big batches, bf16, torch.compile, many data workers.
+_base_: default.yaml
+data:
+  n_jobs: 16
+  neg_files_per_patient: 6      # more interictal hours (cache is bigger but a B200 box has the disk/RAM)
+train:
+  num_workers: 16
+  batch_size: 512
+  eval_batch_size: 2048
+  lr: 0.002
+  epochs: 30
+  precision: bf16
+  compile: true
