@@ -13,7 +13,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 from ..data.dataset import BalancedEpochSampler, EEGDataset
-from ..evaluation.metrics import choose_threshold, evaluate_fold, safe_ap, smooth_per_file
+from ..evaluation.metrics import choose_threshold, evaluate_fold, safe_ap, safe_auc, smooth_per_file
 from ..models.registry import build_model
 
 
@@ -151,7 +151,8 @@ def run_nn_fold(cfg, store, fold, variant, seed, device, log=print):
     steps_per_epoch = max(len(dl), 1)
     total = steps_per_epoch * int(t.epochs)
     opt = torch.optim.AdamW(model.parameters(), lr=float(t.lr), weight_decay=float(t.weight_decay))
-    warm = max(1, int(0.05 * total))
+    warm = max(1, int(float(t.get("warmup_frac", 0.05)) * total))
+    k_sel = max(1, int(t.get("select_smooth", 1)))      # epoch selection on a k-epoch moving average of val AUPRC (noise reduction)
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda s: (s + 1) / warm if s < warm else 0.5 * (1 + math.cos(math.pi * (s - warm) / max(1, total - warm))) * 0.98 + 0.02)
     scaler = torch.amp.GradScaler("cuda", enabled=(prec == "fp16"))
@@ -160,31 +161,45 @@ def run_nn_fold(cfg, store, fold, variant, seed, device, log=print):
     t_start = time.time()
     for ep in range(int(t.epochs)):
         model.train(); sampler.set_epoch(ep)
-        tot = dict(loss=0.0, n=0)
+        tot = dict(loss=0.0, cls=0.0, aux=0.0, adv=0.0, n=0)
         for x, f, y, d in dl:
             x, f, y, d = (a.to(device, non_blocking=True) for a in (x, f, y, d))
             p = step / total
             model.set_grl_lambda(float(t.adv_weight) * (2.0 / (1.0 + math.exp(-10.0 * p)) - 1.0))
             with autocast_ctx(device, prec):
                 out = net(x, f)
-                loss = cls_loss(out["logit"], y, t.loss, float(t.focal_gamma))
+                cls = cls_loss(out["logit"], y, t.loss, float(t.focal_gamma))
+                loss, aux_l, adv_l = cls, None, None
                 if out["aux"]:
-                    loss = loss + float(t.aux_weight) * sum(cls_loss(a, y, t.loss, float(t.focal_gamma)) for a in out["aux"]) / len(out["aux"])
+                    aux_l = sum(cls_loss(a, y, t.loss, float(t.focal_gamma)) for a in out["aux"]) / len(out["aux"])
+                    loss = loss + float(t.aux_weight) * aux_l
                 if out["dom"] is not None and (d >= 0).any():
-                    loss = loss + F.cross_entropy(out["dom"].float()[d >= 0], d[d >= 0])
+                    adv_l = F.cross_entropy(out["dom"].float()[d >= 0], d[d >= 0])
+                    loss = loss + adv_l
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(model.parameters(), float(t.grad_clip))
             scaler.step(opt); scaler.update(); sched.step(); step += 1
             tot["loss"] += float(loss.detach()) * len(y); tot["n"] += len(y)
+            tot["cls"] += float(cls.detach()) * len(y)
+            tot["aux"] += float(aux_l.detach()) * len(y) if aux_l is not None else 0.0
+            tot["adv"] += float(adv_l.detach()) * len(y) if adv_l is not None else 0.0
 
         pv = predict(net, store, fold.val_all, cfg, device, prec)
         lab = store.y[fold.val_all] >= 0
         score = safe_ap(store.y[fold.val_all][lab], pv[lab])
         score = 0.0 if math.isnan(score) else score
-        hist.append(dict(epoch=ep + 1, train_loss=tot["loss"] / max(tot["n"], 1), val_auprc=score))
-        log(f"  [{fold.name}] ep {ep + 1:02d}/{t.epochs}  loss {hist[-1]['train_loss']:.4f}  val AUPRC {score:.4f}  ({time.time() - t_start:.0f}s)")
+        v_auc = safe_auc(store.y[fold.val_all][lab], pv[lab])
+        n_ = max(tot["n"], 1)
+        raw_scores = [h["val_auprc"] for h in hist] + [score]
+        sm = float(np.mean(raw_scores[-k_sel:]))               # selection score (== score when select_smooth=1)
+        hist.append(dict(epoch=ep + 1, train_loss=tot["loss"] / n_, train_cls_loss=tot["cls"] / n_,
+                         train_aux_loss=tot["aux"] / n_, train_adv_loss=tot["adv"] / n_,
+                         val_auprc=score, val_auroc=v_auc, val_auprc_smooth=sm))
+        log(f"  [{fold.name}] ep {ep + 1:02d}/{t.epochs}  loss {hist[-1]['train_loss']:.4f} (cls {hist[-1]['train_cls_loss']:.4f})"
+            f"  val AUPRC {score:.4f} (sel {sm:.4f})  ({time.time() - t_start:.0f}s)")
+        score = sm
         if score > best:
             best, bad = score, 0
             best_state = copy.deepcopy({k: v.detach().cpu() for k, v in model.state_dict().items()})
