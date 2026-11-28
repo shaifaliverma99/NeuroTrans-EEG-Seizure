@@ -3,7 +3,7 @@
 \documentclass[conference]{IEEEtran}
 \usepackage[utf8]{inputenc}
 \usepackage{booktabs,array,amsmath,amssymb,graphicx,xcolor,cite}
-\usepackage{tikz}\usetikzlibrary{positioning,arrows.meta}
+\usepackage{tikz}\usetikzlibrary{positioning,shapes.geometric,arrows.meta,fit,backgrounds,calc}
 \usepackage[hidelinks]{hyperref}
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
 \newcommand{\nt}{NeuroTrans-Net}
@@ -40,17 +40,7 @@ An earlier five-patient pilot suggested that a multi-expert network does not bea
 \textbf{Contributions:} (i) a reproducible leakage-safe LOPO protocol on all of CHB-MIT with two event-scoring rule sets; (ii) a pre-registered subject-level primary comparison, reported whichever way it came out; (iii) seven models, three ablation controls and diagnostics.
 
 \begin{figure*}[t]
-\centering
-\begin{tikzpicture}[font=\scriptsize,>=Stealth,node distance=4mm,box/.style={draw,rounded corners=2pt,align=center,minimum height=9mm,inner sep=2pt,fill=blue!6},arr/.style={->,thick}]
-\node[box,fill=gray!12] (a) {CHB-MIT\\24 folders, 686 EDF\\23 subjects};
-\node[box,right=of a] (b) {SHA-256\\check};
-\node[box,right=of b] (c) {18 bipolar ch.\\0.5--40 Hz, 256 Hz\\4-s windows};
-\node[box,right=of c,fill=orange!14] (d) {LOPO fold (24)\\2 val.\ subjects\\same-subject rule};
-\node[box,right=of d] (e) {7 models\\+ 3 ablations\\3 seeds};
-\node[box,right=of e,fill=green!9] (f) {Scoring: own\\+ SzCORE};
-\node[box,right=of f,fill=orange!14] (g) {Subject-level stats\\(n=23): Wilcoxon,\\bootstrap CI};
-\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g}{\draw[arr](\x)--(\y);}
-\end{tikzpicture}
+\centering\resizebox{0.8\textwidth}{!}{\input{../fig_flow.tex}}
 \caption{Study flow as executed. Threshold and early stopping use the validation subjects only; the test fold is used once.}
 \label{fig:flow}
 \end{figure*}
@@ -78,7 +68,7 @@ Ahmad et al.\ \cite{ahmad2026} appear, from their title and a search-result desc
 \textbf{Classical:} random forest (300 trees), kNN ($k{=}15$) and RBF SVM on hand-crafted features (band power, line length, Hjorth, entropy, synchrony), training capped at 40{,}000 windows.
 \textbf{Neural baselines:} a 1-D CNN (\nparamscnn\,M parameters), TCN--BiGRU \cite{bai2018} and an SE variant \cite{hu2018}; focal loss \cite{lin2017}, AdamW, $\le$30 epochs with patience 6.
 \textbf{\nt{}} (\nparamsnt\,M parameters) is assembled from published ideas: a temporal expert (cross-channel attention, dilated convolutions, Conformer \cite{gulati2020}), STFT and CWT CNN experts, and a feature MLP; a soft gate takes each expert's detached confidence as input; a gradient-reversal patient head \cite{ganin2016} acts on the fused embedding; each expert has an auxiliary classifier.
-Ablation controls remove the STFT/CWT experts, the adversarial head, or the gate (plain merge). Gate-without-confidence and mean-of-experts controls are not implemented.
+Ablation controls remove the STFT/CWT experts, the adversarial head, or the gate (plain merge). Two further controls (gate without confidence input, mean of experts) were implemented after the main run and are not part of these results.
 
 \textbf{Implementation.} Neural models use AdamW (lr $2\times10^{-3}$, weight decay 0.01), dropout 0.3, batch size 512, bf16 mixed precision, \texttt{torch.compile} off, and at most 30 epochs with patience 6; each epoch uses all seizure windows plus a random subsample of negatives. Classical models use class-balanced training with the 40{,}000-window cap. All runs used one NVIDIA B200 MIG slice; Table~\ref{tab:cost} gives parameters and mean training time (training only; feature extraction and data loading are excluded, which is why the classical models look cheap).
 
@@ -168,7 +158,7 @@ Ali et al.\ \cite{ali2024} report 75.34\% sensitivity (SD 32.86) and 4.79 false 
 
 \section{Discussion and Limitations}
 Under a leakage-safe protocol on all of CHB-MIT, no model reaches an AUPRC that would make false alarms acceptable, subject variation exceeds model variation, and a more complex multi-expert network did not improve on a CNN or a random forest. The pre-registered test is inconclusive rather than negative.
-\emph{Limitations:} 13 chb12 seizures are not evaluated; no model was tuned, so each may be under- or over-regularised; classical models use a 40{,}000-window cap and neural models a negative subsample; thresholds come from two validation subjects; per-recording normalisation assumes offline use; two planned gate controls are untested; diagnostics and ablations are observational and post hoc; a validation subject in one fold is a test subject in another, so tuning across folds is mildly optimistic.
+\emph{Limitations:} 13 chb12 seizures are not evaluated; no model was tuned, so each may be under- or over-regularised; classical models use a 40{,}000-window cap and neural models a negative subsample; thresholds come from two validation subjects; per-recording normalisation assumes offline use; two further gate controls are not yet part of the results; diagnostics and ablations are observational and post hoc; a validation subject in one fold is a test subject in another, so tuning across folds is mildly optimistic.
 \emph{Next steps:} tune each model on validation subjects only, test the capacity hypothesis directly, add the missing controls, and use external data and clinician-defined false-alarm limits.
 
 \section{Conclusion}
