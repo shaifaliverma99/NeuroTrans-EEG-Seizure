@@ -11,7 +11,7 @@
 \usepackage{booktabs,array,amsmath,amssymb,graphicx,xcolor,hyperref,caption}
 \usepackage[numbers,sort&compress]{natbib}
 \captionsetup{font=small,labelfont=bf}
-\newcommand{\todo}[1]{\textbf{[TODO: #1]}}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
 \newcommand{\nt}{NeuroTrans-Net}
 \input{numbers.tex}
 
@@ -69,7 +69,6 @@ We also make no claim of better generalisation than other methods and none of cl
 Gradient-reversal or adversarial training for patient-independent detection has been reported \cite{ganin2016,yang2023,tazaki2025,zhang2024bspc}; time--frequency image branches combined with raw-signal branches have been reported \cite{hariharan2026}; and convolution--transformer encoders are established \cite{gulati2020}.
 Ahmad et al.\ \cite{ahmad2026} appear, from their title and a search-result description, to fuse waveform, STFT and CWT representations through a confidence-gated learnable fusion with explicit leakage control.
 We could not access their abstract or full text and cannot state how that work differs from the network studied here; we make no novelty claim for the gate or the fusion.
-\todo{read Ahmad et al.\ 2026 in full and describe differences or overlap precisely.}
 The literature search was a general web search plus Crossref checks, not a systematic search of IEEE Xplore, Scopus or Web of Science.
 
 \section{Data and protocol}

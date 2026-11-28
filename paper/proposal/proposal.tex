@@ -43,7 +43,7 @@ Independent evaluation shows a large gap between self-reported and externally me
 
 \subsection{Who is this for, and what must it do?}
 The intended use assumed in this proposal is \emph{offline review support}: a clinician or technologist uploads a recording of a patient the system has never seen, and the system highlights candidate seizure segments for review.
-This assumption is not yet confirmed by a clinical partner (\todo{confirm intended user and workflow; the answer changes the right metric}).
+This assumption is not yet confirmed by a clinical partner (to be confirmed with a clinical partner, since the intended user and workflow determine the right metric).
 For this use a missed seizure is costly, but so is a flood of false alarms: if a reviewer must check many wrong segments, the tool saves no time.
 Therefore the metrics that matter are \emph{event sensitivity} and \emph{false alarms per hour (or day)}, with AUPRC as a threshold-free summary. Accuracy is not used: seizure windows are only about \prev{} of the data, so a detector that never fires scores about 99.5\%.
 
@@ -169,7 +169,7 @@ These are proposals; the thresholds are for the team and supervisor to set and t
 Question & Pre-registered decision rule (proposed) \\
 \midrule
 Does the multi-expert network help? & Primary: paired difference in AUPRC against the best baseline, with a 95\% bootstrap interval over patients. The network ``helps'' only if the interval excludes zero in its favour. Otherwise it is reported as not shown to help. \\
-Is it clinically interesting? & Secondary: false alarms per day at an event sensitivity of at least a level set in advance (\todo{choose with a clinical advisor}); reported for all models. \\
+Is it clinically interesting? & Secondary: false alarms per day at an event sensitivity of at least a level set in advance (to be chosen with a clinical advisor); reported for all models. \\
 Which design choice matters? & Each control is compared with the full network by the same rule; effects smaller than the seed-to-seed variation are reported as inconclusive. \\
 Is the benchmark sound? & Reproduction of the five-patient numbers within the observed run-to-run noise; zero test-patient leakage by construction (checked by the fold generator tests). \\
 \bottomrule
