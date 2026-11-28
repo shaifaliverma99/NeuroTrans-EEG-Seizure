@@ -48,7 +48,7 @@ We also do not claim better generalisation than other methods: with five test pa
 \begin{enumerate}
   \item A reproducible, leakage-safe LOPO protocol (validation patient disjoint from the test patient, label-free normalisation, same-subject rule, all non-seizure hours retained) with event-level scoring under two rule sets (own and SzCORE).
   \item A controlled comparison of seven classical and neural detectors under this single protocol, reporting AUPRC next to prevalence and the spread across patients, and a check that the results reproduce an earlier run.
-  \item A failure analysis of why a more complex multi-expert network did not beat simpler baselines: validation optimism, seed instability and gate behaviour, with ablations \todo{finish once all ablation folds complete (Section~\ref{sec:diag}).}
+  \item A failure analysis of why a more complex multi-expert network did not beat simpler baselines: validation optimism, seed instability and gate behaviour, with ablations (Section~\ref{sec:diag})
 \end{enumerate}
 
 \section{Related work}\label{sec:related}
@@ -66,7 +66,7 @@ The literature search behind this section was a general web search plus Crossref
 \section{Data and protocol}
 \subsection{Dataset}
 We use CHB-MIT v1.0.0 \cite{guttag2010chbmit,goldberger2000,shoeb2009}, restricted to chb01, chb02, chb03, chb05 and chb08: 175 EDF recordings, 155{,}543 four-second windows (about 173~h) and 27 seizures (7, 3, 7, 5 and 5 per patient).
-All files were verified against the official PhysioNet SHA-256 sums. This is 5 of 23 cases; the full database has 198 annotated seizures \cite{physionet_chbmit}.
+All files were verified against the official PhysioNet SHA-256 sums. This is 5 of the 24 case folders (23 unique subjects, because chb01 and chb21 are the same person); the full database has 198 annotated seizures \cite{physionet_chbmit}.
 
 \subsection{Preprocessing}
 Eighteen bipolar channels common to all recordings are used at 256~Hz, band-pass filtered (0.5--40~Hz, zero-phase Butterworth), normalised per recording by a robust label-free scheme and clipped at $|x|\le 20$.
@@ -175,7 +175,17 @@ Which expert dominates therefore changes between folds, which is consistent with
 In the weakest fold (chb01, seed 0) \nt{} has only 9 seizure windows among its 200 highest-scoring windows against 75 for the CNN, and 709 non-seizure windows outscore its median seizure window against 70 for the CNN; the share of the 500 highest-scoring false positives that come from three recordings is similar for both (40\% vs.\ 33\%). It is not uniformly worse: on chb02 (seed 0) it beats the CNN (AUPRC 0.194 vs.\ 0.047).
 
 \paragraph{Ablations.}
-\todo{insert results of the three ablations (no STFT+CWT experts, no adversarial head, no confidence gate; 3 seeds each) from tab\_abl.tex once all 45 folds finish. With seed standard deviations of 0.1--0.25, only effects larger than about 0.1 AUPRC will be visible; say so and do not over-interpret.}
+Table~\ref{tab:abl} removes one component at a time (three seeds, five patients). Removing the STFT and CWT experts raises mean AUPRC from \auprcneurotrans{} to 0.402, removing the adversarial head or replacing the confidence gate by a plain merge lowers it slightly (0.325 and 0.306).
+These changes (+0.061, $-0.016$ and $-0.035$) are smaller than the seed-to-seed standard deviation of a single patient's AUPRC (about 0.14--0.19), and the per-patient differences have mixed signs (e.g.\ removing the vision experts helps chb08 by 0.22 but hurts chb03 by 0.05).
+We therefore regard all three ablations as \emph{inconclusive}: none of the components is shown to help or to hurt in this cohort.
+The plain-merge control also has the highest false-alarm rate (2.00/h), but this too rests on five patients.
+
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{4pt}
+\input{tab_abl.tex}
+\caption{Ablations of the multi-expert network (mean $\pm$ std across five patients; three seeds; own event scoring). Bold: best in column.}
+\label{tab:abl}
+\end{table}
 
 \section{Comparison with published work}\label{sec:published}
 Table~\ref{tab:pub} places our numbers beside values from other studies. \textbf{These are not comparable}: patient subsets, scoring rules, thresholds and tasks differ. The table shows orders of magnitude only.
@@ -200,10 +210,10 @@ This work & 5 patients, LOPO, 3 seeds, own scoring & event sensitivity \evsensrf
 \section{Discussion and limitations}
 \textbf{What the results support.} Under a leakage-safe protocol, all competitive models reach high AUROC yet low AUPRC and non-trivial false-alarm rates, so a headline AUROC overstates practical usefulness \cite{saito2015}, and variation across patients exceeds variation across models. A more complex multi-expert network did not improve on a CNN or an SVM in this cohort, and shows more optimism between validation and test and more seed variability.
 
-\textbf{What they do not support.} Five of 23 cases and 27 seizures cannot support claims about generalisation, model ranking or state of the art. Pooled event sensitivity moves in steps of 1/27 ($\approx$3.7\%), and per patient (3--7 seizures each) in much larger steps.
+\textbf{What they do not support.} Five of 24 case folders and 27 seizures cannot support claims about generalisation, model ranking or state of the art. Pooled event sensitivity moves in steps of 1/27 ($\approx$3.7\%), and per patient (3--7 seizures each) in much larger steps.
 Thresholds come from a single validation patient, so operating points are noisy; a validation patient in one fold is a test patient in another, so any tuning across folds is mildly optimistic. Per-recording normalisation and per-patient feature standardisation assume offline use. TCN--BiGRU is under-trained. The false-alarm rates (13--20 per day under SzCORE for all models except the random forest and TCN--BiGRU) are far from clinical acceptability.
 
-\textbf{Next steps.} Run all 23 CHB-MIT cases with the chb01/chb21 rule, use more than one validation patient or a fixed threshold rule, add bootstrap intervals over patients, and test the capacity hypothesis directly (e.g.\ a smaller network or stronger regularisation) rather than inferring it from observation.
+\textbf{Next steps.} Run all 24 CHB-MIT case folders (23 unique subjects) with the chb01/chb21 rule, use more than one validation patient or a fixed threshold rule, add bootstrap intervals over patients, and test the capacity hypothesis directly (e.g.\ a smaller network or stronger regularisation) rather than inferring it from observation.
 
 \section{Conclusion}
 We provide a reproducible leakage-safe benchmark on five CHB-MIT patients. Discrimination is high, but precision and false-alarm rates are inadequate for clinical use, patient variability dominates, and a more complex multi-expert network did not outperform simpler baselines. We claim no new architecture and no improved generalisation.

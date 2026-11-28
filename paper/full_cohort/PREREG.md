@@ -46,4 +46,7 @@ State of the art; clinical readiness; superiority over published methods (other 
 unless an intervention (ablation or capacity test) supports it.
 
 ## Deviations (append below, with date and reason)
-(none yet)
+None to the primary comparison, its statistic or its decision rule. Additions made after results were known (2026-11-28):
+1. Precision is undefined when a fold predicts no positive window (40 of 504 main-model results); it is averaged over defined values only (first analysis returned nan).
+2. Exploratory post-hoc paired comparisons for the ablation controls (vs full model, and the best ablation vs CNN and random forest), Holm over five rows. Not pre-registered; labelled exploratory in the paper.
+3. Chb12_27/28/29 were skipped by the pipeline (channel names differ) and ten chb24 files are not in the summary file; this follows from the existing pipeline rules and was not known in advance (13 seizures not evaluated).

@@ -31,6 +31,8 @@ Everything below was checked against primary sources or against the stored fold 
 | "chb05 AUPRC about 15x prevalence" / "prevalence 0.4-1.3 %" | chb05 prevalence 0.40 %: RF and SVM are 15-18x; per-patient prevalence is 0.14-1.28 %. | Fixed. |
 | "STFT and CWT experts ignored by the gate" (said in chat) | Only STFT is ignored (mean weight 0.05). CWT has mean weight 0.25 on non-seizure windows (0.07 on seizure windows). | v2 states this precisely. |
 
+| "5 of 23 cases / 23 cases / 22 unique subjects" (project notes, draft v1/v2, proposal) | The current CHB-MIT file list (PhysioNet SHA256SUMS.txt) has **24 case folders (chb01-chb24) and 686 EDF files**; chb01 and chb21 are one subject, so **23 unique subjects**. The notes' "23 cases / 22 subjects / 664 files" describe the version before chb24 was added. Ali et al. also use 24 subject folders and 686 records. | Fixed in draft_v2 and the proposal; the full-cohort paper uses 24 folders / 23 subjects. |
+
 ## D. Still not verified (author action needed)
 1. Full text of Ahmad et al. 2026 (what exactly is gated, dataset, protocol, results).
 2. Full text of Chung et al. 2026 (cohort, datasets, per-setting numbers) and Yang 2023 / Tazaki 2025 (adversarial implementation).
