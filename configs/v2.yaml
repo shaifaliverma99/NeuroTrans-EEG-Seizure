@@ -1,0 +1,16 @@
+# v2: regularisation / training-length changes chosen from the v1 training histories (validation curves + train loss only).
+#  - overfitting (CNN/NeuroTrans: train loss -> ~0.01 while val AUPRC peaks at epoch 1-6 then falls)
+#       -> stronger weight decay + dropout, lower LR, longer warm-up, epoch selection on a 3-epoch moving average of val AUPRC
+#  - underfitting (TCN-BiGRU: best epoch == last epoch in 3/7 folds)
+#       -> max 60 epochs with patience 10 for ALL neural variants (same budget for every model, so the comparison stays fair)
+# One pre-declared configuration, NOT a grid searched on the 5 patients (avoids selection leakage between folds).
+_base_: b200.yaml
+model:
+  dropout: 0.4
+train:
+  lr: 0.0005
+  weight_decay: 0.05
+  warmup_frac: 0.10
+  select_smooth: 3
+  epochs: 60
+  patience: 10
