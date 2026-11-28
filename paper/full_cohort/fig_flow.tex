@@ -1,35 +1,35 @@
-% Flow diagram of the study as actually executed. \input into a figure environment (needs tikz, positioning, shapes.geometric, arrows.meta, fit, backgrounds).
+% Study flow as executed (redrawn). Needs: tikz, libraries positioning, arrows.meta, fit, backgrounds.
 \begin{tikzpicture}[
-  font=\footnotesize, >=Stealth, node distance=6mm and 7mm,
-  box/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt, fill=white},
-  data/.style={box, fill=gray!10},
-  proc/.style={box, fill=blue!6},
-  eval/.style={box, fill=green!8},
-  key/.style={box, fill=orange!12},
-  arr/.style={->, thick}]
-\node[data] (raw) {CHB-MIT v1.0.0\\24 case folders, 686 EDF\\(23 unique subjects)};
-\node[proc, right=of raw] (chk) {SHA-256 check\\against PhysioNet};
-\node[proc, right=of chk] (pre) {Preprocessing\\18 bipolar ch., 256 Hz\\0.5--40 Hz band-pass\\robust per-file norm.};
-\node[proc, right=of pre] (win) {4-s windows\\label: $\ge$2 s overlap\\all seizure-free files kept};
-\draw[arr] (raw)--(chk); \draw[arr] (chk)--(pre); \draw[arr] (pre)--(win);
-
-\node[key, below=9mm of win] (fold) {Leave-one-patient-out fold (24 folders)\\test = one folder, used once after training\\same-subject rule: chb01$\leftrightarrow$chb21 excluded from each other's train/val\\validation = 2 other subjects (early stopping, threshold)};
-\draw[arr] (win)--(fold);
-
-\node[proc, below left=10mm and -22mm of fold] (cl) {Classical (hand-crafted features)\\RF \quad kNN \quad SVM};
-\node[proc, below=10mm of fold] (nn) {Neural baselines\\1-D CNN \quad TCN-BiGRU\\SE-TCN-BiGRU};
-\node[proc, below right=10mm and -22mm of fold] (nt) {Multi-expert network (NeuroTrans-Net)\\temporal $|$ STFT $|$ CWT $|$ features\\confidence gate $+$ patient-adversarial head\\and 3 ablation controls};
+  font=\footnotesize, >=Stealth, node distance=5mm and 9mm,
+  box/.style={draw=black!70, rounded corners=2pt, align=center, minimum height=9mm, inner sep=3pt, fill=white},
+  data/.style={box, fill=gray!14},
+  proc/.style={box, fill=blue!7},
+  key/.style={box, fill=orange!14},
+  res/.style={box, fill=green!10},
+  lab/.style={font=\scriptsize\bfseries, text=black!65},
+  arr/.style={->, thick, black!75}]
+% stage 1: data
+\node[data] (raw) {CHB-MIT v1.0.0\\24 case folders, 686 EDF\\SHA-256 verified};
+\node[proc, right=of raw] (pre) {Preprocessing\\18 bipolar channels, 256 Hz\\0.5--40 Hz band-pass\\per-file robust scaling};
+\node[proc, right=of pre] (win) {4-s windows\\673 files used, 873{,}537 windows\\185 seizures};
+\draw[arr] (raw)--(pre); \draw[arr] (pre)--(win);
+% stage 2: protocol
+\node[key, below=9mm of pre, minimum width=11.5cm] (fold) {\textbf{Leave-one-patient-out, 24 folds} (23 subjects; chb01 and chb21 never split)\\test folder used once after training \quad | \quad 2 validation subjects: early stopping and F1 threshold \quad | \quad seeds 0, 1, 2};
+\draw[arr] (win.south) |- ($(fold.north)+(0,3mm)$) -- (fold.north);
+% stage 3: models
+\node[proc, below=9mm of fold, xshift=-4.6cm] (cl) {Classical\\RF, kNN, SVM\\hand-crafted features};
+\node[proc, below=9mm of fold] (nn) {Neural baselines\\1-D CNN, TCN-BiGRU,\\SE-TCN-BiGRU};
+\node[proc, below=9mm of fold, xshift=4.8cm] (nt) {NeuroTrans-Net + ablations\\temporal | STFT | CWT | features\\gate, adversarial head};
 \draw[arr] (fold)--(cl); \draw[arr] (fold)--(nn); \draw[arr] (fold)--(nt);
-
-\node[proc, below=10mm of nn] (thr) {Per-window probabilities\\threshold chosen on validation subjects (F1)\\causal smoothing $\rightarrow$ min. duration $\rightarrow$ collar};
-\draw[arr] (cl)--(thr); \draw[arr] (nn)--(thr); \draw[arr] (nt)--(thr);
-
-\node[eval, below left=9mm and -10mm of thr] (own) {Own event scoring\\10 s tolerance, 30 s refractory\\event sens., FA/h};
-\node[eval, below right=9mm and -10mm of thr] (sz) {SzCORE event scoring\\(timescoring)\\sens., precision, F1, FA/day};
-\draw[arr] (thr)--(own); \draw[arr] (thr)--(sz);
-
-\node[key, below=22mm of thr] (stat) {Subject-level analysis (n = 23; seeds averaged; chb01/chb21 merged)\\primary: NeuroTrans-Net vs 1-D CNN, $\Delta$AUPRC, Wilcoxon + 95\% bootstrap CI\\secondary: other models (Holm); diagnostics: val--test gap, seed SD, gate weights, ablations};
-\draw[arr] (own)--(stat); \draw[arr] (sz)--(stat); \draw[arr] (thr)--(stat);
-\node[data, below=7mm of stat] (out) {Tables and number macros generated from fold files $\rightarrow$ paper, PDF report};
+% stage 4: scoring
+\node[res, below=10mm of nn, xshift=-2.6cm] (own) {Own event scoring\\10-s tolerance, 30-s refractory\\event sensitivity, FA/h};
+\node[res, below=10mm of nn, xshift=2.6cm] (sz) {SzCORE scoring\\(timescoring)\\sens., precision, F1, FP/day};
+\draw[arr] (cl.south) |- ($(own.north)+(0,4mm)$) -- (own.north);
+\draw[arr] (nn)--(own); \draw[arr] (nn)--(sz);
+\draw[arr] (nt.south) |- ($(sz.north)+(0,4mm)$) -- (sz.north);
+% stage 5: stats
+\node[key, below=10mm of $(own)!0.5!(sz)$, minimum width=11.5cm] (stat) {\textbf{Subject-level statistics} (n = 23, seeds averaged)\\primary: NeuroTrans-Net vs 1-D CNN, $\Delta$AUPRC, Wilcoxon + 95\% bootstrap CI (decision rule fixed in advance)\\secondary and ablations: Holm-corrected, labelled exploratory};
+\draw[arr] (own)--(stat.north -| own); \draw[arr] (sz)--(stat.north -| sz);
+\node[data, below=6mm of stat] (out) {Tables and numbers generated from the fold files (\texttt{analyze.py}); paper and reports};
 \draw[arr] (stat)--(out);
 \end{tikzpicture}
