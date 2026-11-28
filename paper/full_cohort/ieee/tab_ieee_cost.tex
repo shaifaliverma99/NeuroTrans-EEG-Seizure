@@ -1,0 +1,16 @@
+\begin{tabular}{lcc}
+\toprule
+Model & Params (M) & Train s/fold \\
+\midrule
+Random forest & -- & 4 \\
+kNN & -- & 2 \\
+SVM & -- & 119 \\
+1-D CNN & 0.20 & 231 \\
+TCN-BiGRU & 0.23 & 361 \\
+SE-TCN-BiGRU & 0.24 & 377 \\
+NeuroTrans-Net (full) & 1.25 & 417 \\
+\quad w/o STFT+CWT & 0.97 & 284 \\
+\quad w/o adversarial head & 1.24 & 601 \\
+\quad w/o gate & 1.29 & 574 \\
+\bottomrule
+\end{tabular}
