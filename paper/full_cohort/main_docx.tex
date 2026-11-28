@@ -15,8 +15,8 @@
 \newcommand{\nt}{NeuroTrans-Net}
 \input{numbers.tex}
 
-\title{Leakage-Safe Leave-One-Patient-Out Evaluation of Seizure Detectors on the Full CHB-MIT Database:\\
-A Pre-Registered Comparison of a Multi-Expert Network with Simple Baselines}
+\title{Does a Multi-Expert Network Help Seizure Detection in Unseen Patients?\\
+A Pre-Registered Leave-One-Patient-Out Study on All of CHB-MIT}
 \author{\parbox{0.92\textwidth}{\centering Shaifali Verma\textsuperscript{*},\ Prof.\ (Dr.) Shailendra Narayan Singh,\ Dr.\ Deepak Asrani\\[4pt]
 \small Department of Computer Science and Engineering, Graphic Era (Deemed to be) University, Dehradun, India\\[2pt]
 \small \textsuperscript{*}Corresponding author. Emails: \texttt{shaifaliverma1052@gmail.com},\ \texttt{shailendranarayansingh.cse@geu.ac.in},\ \texttt{deepakasrani.cse@geu.ac.in}}}
@@ -26,31 +26,32 @@ A Pre-Registered Comparison of a Multi-Expert Network with Simple Baselines}
 \maketitle
 
 \begin{abstract}
-Seizure detectors are only useful if they work on patients that were not used to build them. We evaluate seven classical and neural detectors on all 24 case folders of CHB-MIT (23 unique subjects, \nseiz\ seizures, about \hours\ hours of held-out recording) under one leakage-safe leave-one-patient-out protocol with three seeds per model (\nfoldsmodels\ trained folds).
-The question and decision rule were frozen before any full-cohort result existed: does a multi-expert network (\nt, built from published components) improve subject-level AUPRC over a 1-D CNN?
-\textbf{It does not:} the mean paired difference is \primdiff\ (95\% bootstrap CI [\primlo, \primhi], Wilcoxon $p=\primp$, \nt{} better in \primk{} subjects), i.e.\ no difference is demonstrated.
-Mean AUPRC lies between \auprcknn\ and \auprcrf\ for all models against a seizure prevalence of \prev, event-level false alarms are \fahtcnbigru--\fahsvm\ per hour, and the standard deviation across subjects (about 0.3 AUPRC) is much larger than the differences between models.
-A random forest on hand-crafted features has the highest mean AUPRC among the pre-planned models (\auprcrf), but it is not significantly different from \nt{} after correction. In exploratory ablations, removing the patient-adversarial head or the confidence gate \emph{raised} \nt's AUPRC (by \dauprcablnoadv{} and \dauprcablnogate; Holm $p=\posthablnoadvvsneurotrans$ and \posthablnogatevsneurotrans), so those components do not help here.
-We claim neither a new architecture nor state-of-the-art performance; the contribution is the protocol, the pre-registered negative result, and a diagnostic analysis.
+A seizure detector is of practical use only if it works for patients it has never seen. We test seven classical and neural detectors on every case folder of CHB-MIT (24 folders, 23 distinct subjects, \nseiz\ seizures, about \hours\ hours of held-out recording), using leave-one-patient-out training that avoids data leakage and three random seeds per model (\nfoldsmodels\ trained folds).
+Before any full-cohort result existed, we fixed one question and its decision rule: does a multi-expert network (\nt, assembled from published parts) achieve higher subject-level AUPRC than a 1-D CNN?
+\textbf{The data do not show this.} The mean paired difference is \primdiff\ (95\% bootstrap CI [\primlo, \primhi]; Wilcoxon $p=\primp$; \nt{} ahead in \primk{} subjects), so no difference is demonstrated.
+Across models, mean AUPRC is \auprcknn--\auprcrf\ at a seizure prevalence of \prev, event-level false alarms are \fahtcnbigru--\fahsvm\ per hour, and the spread between subjects (about 0.3 AUPRC) is far larger than the gaps between models.
+A random forest on hand-crafted features scores highest among the pre-planned models (\auprcrf) but is not significantly different from \nt{} after correction.
+In exploratory ablations, dropping the patient-adversarial head or the confidence gate \emph{raised} \nt's AUPRC (by \dauprcablnoadv{} and \dauprcablnogate; Holm $p=\posthablnoadvvsneurotrans$ and \posthablnogatevsneurotrans), so neither component helps in this setting.
+We do not propose a new architecture or claim state-of-the-art accuracy. The contribution is the evaluation protocol, a pre-registered negative result and a diagnosis of where the models fall short.
 \end{abstract}
 
 \section{Introduction}
-Automated seizure detection from scalp EEG could speed up review of long recordings, but only a detector that works on unseen patients is useful.
-Random segment-level splits let a model learn patient-specific signatures and inflate scores \cite{brookshire2024}; a large benchmark reports a wide gap between self-reported and independently measured event-level performance \cite{dan2025gap}, and a community standard for event scoring now exists \cite{dan2025szcore}.
-CHB-MIT contains one subject twice (chb01 and chb21, recorded 1.5 years apart \cite{physionet_chbmit}), which a patient-level protocol must treat as a single subject.
+Automatic seizure detection in scalp EEG could shorten the review of long recordings, but only if the detector generalises to new patients.
+When windows from the same patient appear in both training and test sets, models can memorise patient-specific patterns and report inflated scores \cite{brookshire2024}. A large benchmark found a wide gap between the event-level performance that authors report and what independent evaluation measures \cite{dan2025gap}, and a community standard for event scoring has since been proposed \cite{dan2025szcore}.
+CHB-MIT also lists one person twice (chb01 and chb21, recorded 1.5 years apart \cite{physionet_chbmit}), so a patient-level protocol must treat them as one subject.
 
-An earlier five-patient pilot of this project (not repeated in detail here) suggested that a multi-expert network does not beat simple baselines, but five patients cannot support a significance test (the smallest attainable exact Wilcoxon $p$ is 0.0625).
-This paper therefore repeats the study on the full database, with the analysis plan fixed in advance.
+In an earlier five-patient pilot, a multi-expert network did not outperform simple baselines. Five patients are too few for a significance test, though: the smallest exact Wilcoxon $p$ value is 0.0625.
+We therefore repeat the study on the whole database and fix the analysis plan beforehand.
 
-\paragraph{Scope and non-claims.}
-We do \emph{not} claim a new architecture. Each component of the multi-expert network has been published (Section~\ref{sec:related}), and a closely related confidence-gated multi-representation fusion exists \cite{ahmad2026}.
-We do not claim better generalisation than other methods, and we do not claim clinical readiness.
+\paragraph{What we do not claim.}
+We do \emph{not} present a new architecture. All components of the network have been published (Section~\ref{sec:related}), and a closely related confidence-gated multi-representation fusion already exists \cite{ahmad2026}.
+We also make no claim of better generalisation than other methods and none of clinical readiness.
 
 \paragraph{Contributions.}
 \begin{enumerate}
-  \item A reproducible leakage-safe LOPO protocol on all of CHB-MIT (validation subjects disjoint from the test subject, same-subject rule, label-free normalisation, all seizure-free hours kept), with event scoring under two rule sets.
-  \item A pre-registered primary comparison with subject as the unit of analysis, a bootstrap interval, and a decision rule that was fixed before results existed; all outcomes are reported with equal prominence.
-  \item A comparison of seven models and three ablation controls, and diagnostics (validation optimism, seed variability, gate behaviour).
+  \item A reproducible leave-one-patient-out protocol for all of CHB-MIT: validation subjects are disjoint from the test subject, chb01 and chb21 are never split across train and test, normalisation uses no labels, all seizure-free hours are kept, and events are scored under two rule sets.
+  \item A pre-registered primary comparison that uses the subject as the unit of analysis, with a bootstrap interval and a decision rule set in advance. Every outcome is reported with equal prominence.
+  \item A comparison of seven models and three ablation controls, with diagnostics on validation optimism, seed variability and gate behaviour.
 \end{enumerate}
 
 \begin{figure}[t]
@@ -217,17 +218,17 @@ This work (\nt) & 23 subjects, LOPO, 3 seeds, own scoring & event sensitivity \e
 \end{table}
 
 \section{Discussion and limitations}
-\textbf{What the results support.} Under a leakage-safe protocol on all of CHB-MIT, no model reaches an AUPRC that would make false alarms acceptable, variation across subjects exceeds variation across models, and a more complex multi-expert network did not improve on a 1-D CNN or on a random forest on hand-crafted features. The pre-registered test is inconclusive rather than negative: the interval is too wide to exclude a modest effect in either direction.
-A headline AUROC (here \aurocneurotrans--\aurocrf) overstates practical usefulness \cite{saito2015}.
+\textbf{What the results support.} Under a leakage-free protocol on all of CHB-MIT, no model reaches an AUPRC at which the false alarms would be acceptable, differences between subjects exceed differences between models, and the more complex multi-expert network did not beat a 1-D CNN or a random forest on hand-crafted features. The pre-registered test is inconclusive rather than negative: the interval is too wide to exclude a modest effect in either direction.
+A headline AUROC (here \aurocneurotrans--\aurocrf) overstates how useful a detector is in practice \cite{saito2015}.
 
-\textbf{What they do not support.} Claims of state of the art, clinical readiness or superiority over published methods. Subject variation is large (std about 0.3 AUPRC) with \nsubj\ subjects, so small model differences cannot be resolved; the classical models use a 40{,}000-window training cap and the neural models a negative subsample, which interacts with prevalence-dependent metrics.
-Thresholds come from two validation subjects, so operating points remain noisy; a validation subject in one fold is a test subject in another, so tuning across folds is mildly optimistic; per-recording normalisation assumes offline use.
-Three chb12 files (13 seizures) were excluded because of channel naming. The ablation set is incomplete (no gate-without-confidence or mean-of-experts control), the ablation findings are post hoc, and the diagnostics are observational. Hyper-parameters were not tuned for any model, so each model may be under- or over-regularised relative to its optimum; a tuned baseline could widen or narrow the gaps.
+\textbf{What they do not support.} They do not support claims of state-of-the-art accuracy, clinical readiness or superiority over published methods. With \nsubj\ subjects and a between-subject std of about 0.3 AUPRC, small differences between models cannot be resolved. The classical models were trained on at most 40{,}000 windows and the neural models on a negative subsample, which interacts with metrics that depend on prevalence.
+Thresholds come from two validation subjects, so operating points remain noisy. A validation subject in one fold is a test subject in another, so tuning across folds is slightly optimistic. Per-recording normalisation assumes offline use.
+Three chb12 files (13 seizures) were excluded because of their channel names. Two planned gate controls were never implemented, the ablation findings are post hoc, and the diagnostics are observational. No model was tuned, so each may be under- or over-regularised; a tuned baseline could widen or narrow the gaps.
 
-\textbf{Next steps.} Tune each model on validation subjects only; test the capacity hypothesis directly (smaller network, stronger regularisation); add the two missing gate controls; add a larger external dataset; evaluate prospective operating points with clinician-defined false-alarm limits.
+\textbf{Next steps.} Tune each model on validation subjects only; test the capacity hypothesis directly with a smaller network or stronger regularisation; add the two missing gate controls; evaluate on a larger external dataset; and assess operating points against clinician-defined false-alarm limits.
 
 \section{Conclusion}
-On all 24 CHB-MIT case folders (23 subjects) and with an analysis fixed in advance, the multi-expert network showed no demonstrated improvement over a 1-D CNN (mean AUPRC difference \primdiff, 95\% CI [\primlo, \primhi]) and no significant advantage over any other baseline after correction; exploratory ablations suggest that its adversarial head and confidence gate lower AUPRC. Precision and false-alarm rates remain far from clinical use, and subject variability dominates. We claim no new architecture and no improved generalisation.
+We evaluated seven detectors on all 23 CHB-MIT subjects with an analysis plan fixed beforehand. The multi-expert network showed no demonstrated gain over a 1-D CNN (mean AUPRC difference \primdiff, 95\% CI [\primlo, \primhi]) and no significant advantage over any other baseline after correction. Exploratory ablations suggest that its adversarial head and confidence gate lower AUPRC. Precision and false-alarm rates remain far from what clinical use needs, and differences between subjects outweigh differences between models. We claim no new architecture and no improvement in generalisation.
 
 \section*{Reproducibility}
 Configuration: \texttt{configs/b200.yaml} with \texttt{eval.n\_val\_patients=2}, \texttt{data.neg\_files\_per\_patient=-1}, \texttt{train.compile=false}; seeds 0--2. One NVIDIA B200 MIG 1g.23gb slice; PyTorch 2.7.0a0 (NVIDIA 25.03 build), NumPy 1.26.4, MNE 1.12.1.

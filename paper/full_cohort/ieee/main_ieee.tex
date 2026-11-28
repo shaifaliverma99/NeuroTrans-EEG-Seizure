@@ -10,7 +10,7 @@
 \input{../numbers.tex}
 \input{rho.tex}
 \begin{document}
-\title{Leakage-Safe Patient-Level Evaluation of Seizure Detectors on the Full CHB-MIT Database: A Pre-Registered Comparison of a Multi-Expert Network with Simple Baselines}
+\title{Does a Multi-Expert Network Help Seizure Detection in Unseen Patients? A Pre-Registered Leave-One-Patient-Out Study on All of CHB-MIT}
 \author{\IEEEauthorblockN{Shaifali Verma}\IEEEauthorblockA{\textit{Dept.\ of Computer Science and Engineering}\\\textit{Graphic Era (Deemed to be) University}\\Dehradun, India\\\scriptsize\texttt{shaifaliverma1052@gmail.com}}
 \and
 \IEEEauthorblockN{Prof.\ (Dr.) Shailendra Narayan Singh}\IEEEauthorblockA{\textit{Dept.\ of Computer Science and Engineering}\\\textit{Graphic Era (Deemed to be) University}\\Dehradun, India\\\scriptsize\texttt{shailendranarayansingh.cse@geu.ac.in}}
@@ -19,12 +19,12 @@
 \maketitle
 
 \begin{abstract}
-Seizure detectors are only useful if they work on patients not used to build them. We evaluate seven classical and neural detectors on all 24 case folders of CHB-MIT (23 unique subjects, \nseiz\ seizures, about \hours\ h held out) under one leakage-safe leave-one-patient-out protocol with three seeds each.
-The primary question and decision rule were frozen before any result existed: does a multi-expert network (\nt, built from published components) improve subject-level AUPRC over a 1-D CNN?
-\textbf{It does not demonstrate an improvement:} the mean paired difference is \primdiff\ (95\% bootstrap CI [\primlo, \primhi], Wilcoxon $p=\primp$; better in \primk{} subjects).
-Mean AUPRC is \auprcknn--\auprcrf\ for all models at a prevalence of \prev, event-level false alarms are \fahtcnbigru--\fahsvm\ per hour, and the spread across subjects (std $\approx$0.3) exceeds the differences between models.
-Exploratory ablations suggest that two components of the network, the adversarial head and the confidence gate, lower AUPRC.
-We claim no new architecture and no state-of-the-art result.
+A seizure detector is useful only if it works for patients it has never seen. We test seven classical and neural detectors on all 24 CHB-MIT case folders (23 distinct subjects, \nseiz\ seizures, about \hours\ h held out) with leakage-free leave-one-patient-out training and three seeds per model.
+We fixed one question and its decision rule in advance: does a multi-expert network (\nt, built from published parts) reach higher subject-level AUPRC than a 1-D CNN?
+\textbf{The data do not show this:} the mean paired difference is \primdiff\ (95\% bootstrap CI [\primlo, \primhi]; Wilcoxon $p=\primp$; \primk{} subjects favour \nt).
+Mean AUPRC is \auprcknn--\auprcrf\ across models at a prevalence of \prev, event-level false alarms are \fahtcnbigru--\fahsvm\ per hour, and the spread between subjects (std $\approx$0.3) exceeds the gaps between models.
+Exploratory ablations suggest that the adversarial head and the confidence gate lower AUPRC.
+We propose no new architecture and claim no state-of-the-art result.
 \end{abstract}
 \begin{IEEEkeywords}
 seizure detection, EEG, CHB-MIT, leave-one-patient-out, evaluation, negative result
@@ -172,7 +172,7 @@ Under a leakage-safe protocol on all of CHB-MIT, no model reaches an AUPRC that 
 \emph{Next steps:} tune each model on validation subjects only, test the capacity hypothesis directly, add the missing controls, and use external data and clinician-defined false-alarm limits.
 
 \section{Conclusion}
-On 23 CHB-MIT subjects with an analysis fixed in advance, a multi-expert network showed no demonstrated improvement over a 1-D CNN (\primdiff, CI [\primlo, \primhi]); exploratory ablations suggest its adversarial head and gate lower AUPRC. Precision and false-alarm rates remain far from clinical use. We claim no new architecture and no improved generalisation.
+On 23 CHB-MIT subjects, with an analysis fixed beforehand, a multi-expert network showed no demonstrated gain over a 1-D CNN (\primdiff, CI [\primlo, \primhi]); exploratory ablations suggest that its adversarial head and gate lower AUPRC. Precision and false-alarm rates remain far from clinical use. We claim no new architecture and no better generalisation.
 
 \section*{Reproducibility}
 \texttt{configs/b200.yaml}, \texttt{eval.n\_val\_patients=2}, \texttt{data.neg\_files\_per\_patient=-1}, seeds 0--2; one NVIDIA B200 MIG slice; PyTorch 2.7.0a0, NumPy 1.26.4, MNE 1.12.1. Code, fold results and plan: github.com/shaifaliverma99/NeuroTrans-EEG-Seizure (\texttt{paper/full\_cohort}). \todo{exact package versions; commit hash.}
