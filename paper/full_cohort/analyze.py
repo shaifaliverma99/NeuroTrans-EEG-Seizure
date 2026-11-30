@@ -29,9 +29,10 @@ SUBJECTS = list(dict.fromkeys(SUBJ.values()))  # 23 subjects
 NAME = {"rf": "Random forest", "knn": "kNN", "svm": "SVM", "cnn1d": "1-D CNN", "tcn_bigru": "TCN-BiGRU",
         "setcn_bigru": "SE-TCN-BiGRU", "neurotrans": "NeuroTrans-Net (full)",
         "abl_no_vision": "\\quad w/o STFT+CWT experts", "abl_no_adv": "\\quad w/o adversarial head",
-        "abl_no_gate": "\\quad w/o confidence gate (plain merge)"}
+        "abl_no_gate": "\\quad w/o confidence gate (plain merge)",
+        "abl_gate_noconf": "\\quad gate without confidence input", "abl_mean_fusion": "\\quad plain mean of experts"}
 MAIN = ["rf", "knn", "svm", "cnn1d", "tcn_bigru", "setcn_bigru", "neurotrans"]
-CTRL = ["neurotrans", "abl_no_vision", "abl_no_adv", "abl_no_gate"]
+CTRL = ["neurotrans", "abl_no_vision", "abl_no_adv", "abl_no_gate", "abl_gate_noconf", "abl_mean_fusion"]
 D = collections.defaultdict(lambda: collections.defaultdict(dict))
 for f in glob.glob(str(ROOT / a.results / "lopo/*/seed*/*/fold.json")):
     d = json.load(open(f))
@@ -78,7 +79,7 @@ def table(variants, cols):
 
 
 (OUT / "tab_main.tex").write_text(table(MAIN, M))
-(OUT / "tab_ctrl.tex").write_text(table(CTRL, [M[1], M[5], M[6]]))
+(OUT / "tab_ctrl.tex").write_text(table([v for v in CTRL if complete(v)], [M[1], M[5], M[6]]))
 
 # ---- primary + secondary paired comparisons (PREREG section 4) ----
 rng = np.random.default_rng(12345)
@@ -162,7 +163,8 @@ if sz.exists():
 mac = {}
 # ---- exploratory post-hoc paired comparisons for the ablation controls (NOT pre-registered; Holm over all rows) ----
 post = [("abl_no_vision", "neurotrans"), ("abl_no_adv", "neurotrans"), ("abl_no_gate", "neurotrans"),
-        ("abl_no_adv", "cnn1d"), ("abl_no_adv", "rf")]
+        ("abl_no_adv", "cnn1d"), ("abl_no_adv", "rf"),
+        ("abl_gate_noconf", "neurotrans"), ("abl_mean_fusion", "neurotrans")]
 post = [(a_, b_) for a_, b_ in post if complete(a_) and complete(b_)]
 rows = {(a_, b_): paired(a_, b_) for a_, b_ in post}
 order = sorted(rows, key=lambda k: rows[k][3])
@@ -197,7 +199,7 @@ if "cnn1d" in res:
     mac.update(primdiff=f"{m:+.3f}", primlo=f"{lo:+.3f}", primhi=f"{hi:+.3f}", primp=f"{p:.3f}", primk=f"{k}/{n}", verdict=verdict)
 
 # ---- extra facts for the paper text (all computed, none typed) ----
-for v in CTRL:
+for v in [x for x in CTRL if complete(x)]:
     if complete(v):
         k = v.replace("_", "")
         x = subj_vals(v, AUPRC)
