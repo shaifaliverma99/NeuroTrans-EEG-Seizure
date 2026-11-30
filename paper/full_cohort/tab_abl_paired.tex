@@ -2,10 +2,12 @@
 \toprule
 Variant & vs & mean $\Delta$AUPRC & 95\% bootstrap CI & Wilcoxon $p$ & Holm $p$ & subjects better \\
 \midrule
-w/o STFT+CWT experts & NeuroTrans-Net (full) & +0.018 & [-0.018, +0.058] & 0.665 & 0.818 & 13/23 \\
-w/o adversarial head & NeuroTrans-Net (full) & +0.076 & [+0.034, +0.122] & 0.002 & 0.011 & 18/23 \\
-w/o confidence gate (plain merge) & NeuroTrans-Net (full) & +0.036 & [+0.011, +0.062] & 0.007 & 0.027 & 17/23 \\
-w/o adversarial head & 1-D CNN & +0.059 & [-0.011, +0.137] & 0.273 & 0.818 & 13/23 \\
-w/o adversarial head & Random forest & +0.041 & [-0.007, +0.097] & 0.286 & 0.818 & 13/23 \\
+w/o STFT+CWT experts & NeuroTrans-Net (full) & +0.018 & [-0.018, +0.058] & 0.665 & 1.000 & 13/23 \\
+w/o adversarial head & NeuroTrans-Net (full) & +0.076 & [+0.034, +0.122] & 0.002 & 0.015 & 18/23 \\
+w/o confidence gate (plain merge) & NeuroTrans-Net (full) & +0.036 & [+0.011, +0.062] & 0.007 & 0.034 & 17/23 \\
+w/o adversarial head & 1-D CNN & +0.059 & [-0.011, +0.137] & 0.273 & 1.000 & 13/23 \\
+w/o adversarial head & Random forest & +0.041 & [-0.007, +0.097] & 0.286 & 1.000 & 13/23 \\
+gate without confidence input & NeuroTrans-Net (full) & -0.013 & [-0.060, +0.027] & 0.754 & 1.000 & 15/23 \\
+plain mean of experts & NeuroTrans-Net (full) & +0.072 & [+0.031, +0.116] & 0.002 & 0.015 & 19/23 \\
 \bottomrule
 \end{tabular}

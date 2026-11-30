@@ -18,7 +18,7 @@ What was checked, what holds, and what is **not yet valid for a final submission
 1. **Ahmad et al. 2026 was not read** (publisher page needs a cookie hand-shake). The papers say so and make no novelty claim against it. A reviewer will expect a proper comparison. *Action: read it, add 2-3 sentences.*
 2. **Abstract-only sources:** Chung 2026, Tazaki 2025, Yang 2023 (only abstracts were readable). Do not cite details beyond the abstracts.
 3. **Ablation findings are post hoc** (adversarial head, gate). They were chosen after the primary result was known and must stay labelled exploratory.
-4. **Two further controls (gate without confidence input, mean of experts) are not in the results yet.** They were merged from branch `ablation-controls` and started on the full cohort; they are reported only if all 72 folds per control finish.
+4. **Two further controls (gate without confidence input, mean of experts) are now in the results** (72/72 folds each, finished 2026-11-30, exploratory). Gate without confidence input: no difference from the full model; plain mean of experts: better than the full model (Holm p = 0.015). Still post hoc.
 5. **No model was tuned.** Reviewers will object that baselines and the network may be mis-regularised. This is stated as a limitation, not fixed.
 6. **Subjects with near-zero AUPRC** (chb06, chb12, chb13, chb14, chb16, chb17: best of 7 models < 0.10) were not investigated (seizure type, artefacts, montage). A reviewer will ask.
 7. **Skipped data:** three chb12 files (13 seizures) excluded because channel names differ; could be recovered with a channel-mapping step (not done).
