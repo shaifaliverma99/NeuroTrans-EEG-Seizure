@@ -195,6 +195,15 @@ The seed-to-seed standard deviation of a fold's test AUPRC is \seedsdneurotrans{
 \label{tab:ablpaired}
 \end{table}
 
+\section{Earlier Results: Original Repository and Pilot}
+\textbf{Original repository.} The starting point of this work was a five-patient pipeline (chb01, 02, 03, 05, 08) with patient-level \texttt{GroupKFold} and hand-crafted features. On unseen patients it gave ROC-AUC about 0.865 but average precision only 0.186 (random baseline 0.027) and recall about 28\% at a 0.5 threshold (37\% at 0.3; 0--60\% across folds). Its patient-specific recall of about 84.5\% used a plain 5-fold split and is inflated by leakage, as the repository itself notes.
+\textbf{Pilot.} The same five patients were then rerun with the seven models of this paper (one validation patient). Table~\ref{tab:pilot} compares it with the full cohort. In the pilot the 1-D CNN had the highest AUPRC and the network was in the middle; on 23 subjects the random forest is highest and the order changes. Pilot AUROC is higher because five patients are not representative, and the TCN-BiGRU pilot value (0.092) was far below its full-cohort value, so a five-patient ranking is unstable. The pilot and the repository agree with the full run on the main point: AUROC is high, AUPRC is low, and variation between patients dominates. Average precision is not comparable across the repository and this study, because their prevalences differ (0.027 vs.\ about 0.0043).
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{3pt}
+\caption{Pilot (five patients, one validation patient) vs.\ full cohort, mean over patients.}\label{tab:pilot}
+\input{tab_pilot_vs_full.tex}
+\end{table}
+
 \section{Comparison with published work}\label{sec:published}
 Table~\ref{tab:pub} places our numbers beside other studies. \textbf{These are not comparable}: subsets, scoring rules, thresholds and tasks differ. The table gives orders of magnitude only.
 
