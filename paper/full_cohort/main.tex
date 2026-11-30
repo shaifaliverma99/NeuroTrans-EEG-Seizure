@@ -55,7 +55,7 @@ We also make no claim of better generalisation than other methods and none of cl
 \begin{enumerate}
   \item A reproducible leave-one-patient-out protocol for all of CHB-MIT: validation subjects are disjoint from the test subject, chb01 and chb21 are never split across train and test, normalisation uses no labels, all seizure-free hours are kept, and events are scored under two rule sets.
   \item A pre-registered primary comparison that uses the subject as the unit of analysis, with a bootstrap interval and a decision rule set in advance. Every outcome is reported with equal prominence.
-  \item A comparison of seven models and three ablation controls, with diagnostics on validation optimism, seed variability and gate behaviour; variation between patients turns out to exceed variation between models.
+  \item A comparison of seven models and five ablation controls, with diagnostics on validation optimism, seed variability and gate behaviour; variation between patients turns out to exceed variation between models.
   \item An open pipeline and the fold-level results, so that the analysis can be repeated.
 \end{enumerate}
 
@@ -107,7 +107,7 @@ AUROC and AUPRC use the raw probabilities; all other metrics come after threshol
 \textbf{Neural baselines.} A 1-D CNN (\nparamscnn\,M parameters) reads the raw EEG. TCN--BiGRU \cite{bai2018} and a squeeze-and-excitation variant \cite{hu2018} are the other two. All neural models use AdamW (learning rate $2\times10^{-3}$, weight decay 0.01), dropout 0.3, focal loss \cite{lin2017}, and at most 30 epochs with patience 6. Each epoch uses all seizure windows plus a random subsample of negatives.
 
 \textbf{\nt{}} (\nparamsnt\,M parameters) is put together from published ideas and is not a new method. It has a temporal expert (spatial cross-channel attention, a bank of dilated convolutions and a Conformer encoder \cite{gulati2020,vaswani2017}), an STFT expert and a Morlet-CWT expert (time--frequency CNNs), and an MLP on the hand-crafted features. A learned soft gate weighs the four experts using each expert's own detached confidence. A gradient-reversal patient-classification head \cite{ganin2016} acts on the fused embedding, with the training subjects as the domains, and each expert has an auxiliary classifier.
-The ablation controls remove the STFT and CWT experts, the adversarial head, or the gate (replaced by a plain merge). Two further controls, a gate without confidence input and a plain mean of the experts, were implemented only after the main run. They are not part of this version of the results.
+The ablation controls remove the STFT and CWT experts, the adversarial head, or the gate (replaced by a plain merge). Two further controls, a gate without confidence input and a plain mean of the experts, were implemented only after the main run; they were then run on the full cohort with identical settings (24 folds, 3 seeds) and are reported as exploratory.
 
 \section{Results}
 \subsection{Primary result}
@@ -179,11 +179,12 @@ Table~\ref{tab:gate} shows the mean gate weights. For seizure windows the gate f
 \end{table}
 
 \paragraph{Ablations (exploratory, not pre-registered).}
-Table~\ref{tab:ctrl} gives the three controls and Table~\ref{tab:ablpaired} their paired differences from the full model (Holm correction over the five post-hoc comparisons listed there).
+Table~\ref{tab:ctrl} gives the five controls and Table~\ref{tab:ablpaired} their paired differences (Holm correction over the seven post-hoc comparisons listed there; the Holm values are therefore slightly larger than if only the first three controls were tested).
 Removing the STFT and CWT experts changes mean AUPRC by \dauprcablnovision{} (not distinguishable from zero). Removing the adversarial head \emph{improves} it by \dauprcablnoadv{} (95\% CI [\postloablnoadvvsneurotrans, \posthiablnoadvvsneurotrans], Holm $p=\posthablnoadvvsneurotrans$, better in \kdauprcablnoadv{} subjects), and replacing the confidence gate by a plain merge improves it by \dauprcablnogate{} (Holm $p=\posthablnogatevsneurotrans$, \kdauprcablnogate{} subjects).
-Two of the network's own components therefore appear to \emph{lower} accuracy in this cohort. This is a post-hoc finding from three comparisons chosen after the primary result was known; it needs confirmation on independent data before it is believed, and our data do not say why (a patient-adversarial head with about 20 ``domains'' and few seizures per domain may add a hard auxiliary task, but we did not test this).
+Two of the network's own components therefore appear to \emph{lower} accuracy in this cohort. This is a post-hoc finding from comparisons chosen after the primary result was known; it needs confirmation on independent data before it is believed, and our data do not say why (a patient-adversarial head with about 20 ``domains'' and few seizures per domain may add a hard auxiliary task, but we did not test this).
 The variant without the adversarial head has the highest mean AUPRC of all models (\auprcablnoadv), yet it is not significantly better than the CNN or the random forest (Table~\ref{tab:ablpaired}). Because it was selected \emph{after} seeing the test results, \auprcablnoadv{} must not be quoted as a performance estimate of a new model.
-The seed-to-seed standard deviation of a fold's test AUPRC is \seedsdneurotrans{} for the full model and \seedsdablnovision, \seedsdablnoadv{} and \seedsdablnogate{} for the three controls.
+Two further controls were run after the main experiment to probe the gate. A gate without the confidence input changes mean AUPRC by \dauprcablgatenoconf{} (95\% CI [\postloablgatenoconfvsneurotrans, \posthiablgatenoconfvsneurotrans], Holm $p=\posthablgatenoconfvsneurotrans$, better in \kdauprcablgatenoconf{} subjects), so the confidence input itself makes no measurable difference. Replacing the learned gate by a plain mean of the experts \emph{improves} AUPRC by \dauprcablmeanfusion{} (CI [\postloablmeanfusionvsneurotrans, \posthiablmeanfusionvsneurotrans], Holm $p=\posthablmeanfusionvsneurotrans$, \kdauprcablmeanfusion{} subjects). Together with the plain-merge result, this suggests the learned gate adds no value over simple averaging in this cohort; it remains a post-hoc, exploratory finding.
+The seed-to-seed standard deviation of a fold's test AUPRC is \seedsdneurotrans{} for the full model and \seedsdablnovision, \seedsdablnoadv, \seedsdablnogate, \seedsdablgatenoconf{} and \seedsdablmeanfusion{} for the five controls.
 
 \begin{table}[t]
 \centering\small\setlength{\tabcolsep}{4pt}
@@ -195,7 +196,7 @@ The seed-to-seed standard deviation of a fold's test AUPRC is \seedsdneurotrans{
 \begin{table}[t]
 \centering\small\setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{\input{tab_abl_paired.tex}}
-\caption{Exploratory paired AUPRC differences for the ablation controls (variant minus comparator, $n=\nsubj$ subjects). Holm correction over the five rows.}
+\caption{Exploratory paired AUPRC differences for the ablation controls (variant minus comparator, $n=\nsubj$ subjects). Holm correction over the seven rows.}
 \label{tab:ablpaired}
 \end{table}
 
@@ -233,9 +234,9 @@ A headline AUROC (here \aurocneurotrans--\aurocrf) overstates how useful a detec
 
 \textbf{What they do not support.} They do not support claims of state-of-the-art accuracy, clinical readiness or superiority over published methods. With \nsubj\ subjects and a between-subject std of about 0.3 AUPRC, small differences between models cannot be resolved. The classical models were trained on at most 40{,}000 windows and the neural models on a negative subsample, which interacts with metrics that depend on prevalence.
 Thresholds come from two validation subjects, so operating points remain noisy. A validation subject in one fold is a test subject in another, so tuning across folds is slightly optimistic. Per-recording normalisation assumes offline use.
-Three chb12 files (13 seizures) were excluded because of their channel names. The two further gate controls are not yet part of the results, the ablation findings are post hoc, and the diagnostics are observational. No model was tuned, so each may be under- or over-regularised; a tuned baseline could widen or narrow the gaps.
+Three chb12 files (13 seizures) were excluded because of their channel names. The ablation findings are post hoc, and the diagnostics are observational. No model was tuned, so each may be under- or over-regularised; a tuned baseline could widen or narrow the gaps.
 
-\textbf{Next steps.} Tune each model on validation subjects only; test the capacity hypothesis directly with a smaller network or stronger regularisation; report the two further gate controls (gate without confidence input, plain mean of experts); evaluate on a larger external dataset; and assess operating points against clinician-defined false-alarm limits.
+\textbf{Next steps.} Tune each model on validation subjects only; test the capacity hypothesis directly with a smaller network or stronger regularisation; test directly why the learned gate does not beat a plain mean of experts; evaluate on a larger external dataset; and assess operating points against clinician-defined false-alarm limits.
 
 \section{Conclusion}
 We evaluated seven detectors on all 23 CHB-MIT subjects with an analysis plan fixed beforehand. The multi-expert network showed no demonstrated gain over a 1-D CNN (mean AUPRC difference \primdiff, 95\% CI [\primlo, \primhi]) and no significant advantage over any other baseline after correction. Exploratory ablations suggest that its adversarial head and confidence gate lower AUPRC. Precision and false-alarm rates remain far from what clinical use needs, and differences between subjects outweigh differences between models. We claim no new architecture and no improvement in generalisation.

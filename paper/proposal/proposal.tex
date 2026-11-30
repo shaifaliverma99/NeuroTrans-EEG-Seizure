@@ -137,7 +137,7 @@ The next phase described below was started and its first part completed. Numbers
   \item \textbf{Scope:} all 24 case folders (23 unique subjects, 185 evaluated seizures, about 971 h held out); 7 models and 3 ablation controls, 3 seeds each. Three chb12 files (13 seizures) were skipped because their channel names differ.
   \item \textbf{Primary question (RQ1):} NeuroTrans-Net vs.\ the 1-D CNN: mean paired AUPRC difference $-0.017$, 95\% bootstrap CI $[-0.091,+0.060]$, Wilcoxon $p=0.643$, better in 9/23 subjects: \emph{no difference demonstrated}.
   \item \textbf{Other models:} the random forest has the highest mean AUPRC among the planned models (0.411 vs.\ 0.376 for NeuroTrans-Net), not significantly different ($p=0.22$). Differences between models are small compared with the spread across subjects (std about 0.3).
-  \item \textbf{Ablations (exploratory, post hoc):} removing the adversarial head raised AUPRC by $+0.076$ (Holm $p=0.011$, 18/23 subjects) and replacing the gate by a plain merge by $+0.036$ (Holm $p=0.027$); removing the time--frequency experts changed it by $+0.018$ (not distinguishable from zero). These need confirmation on independent data; the best variant is not significantly better than the CNN or random forest.
+  \item \textbf{Ablations (exploratory, post hoc):} removing the adversarial head raised AUPRC by $+0.076$ (Holm $p=0.015$, 18/23 subjects), replacing the gate by a plain merge by $+0.036$ (Holm $p=0.034$) and replacing it by a plain mean of experts by $+0.072$ (Holm $p=0.015$); a gate without its confidence input changed AUPRC by $-0.013$ (no difference); removing the time--frequency experts changed it by $+0.018$ (not distinguishable from zero). These need confirmation on independent data; the best variant is not significantly better than the CNN or random forest.
   \item \textbf{Still open:} the gate-without-confidence and mean-of-experts controls, the capacity test (smaller network), per-model tuning on validation subjects only, external data, and the intended-user and clinical false-alarm-limit questions.
 \end{itemize}
 The research paper (\texttt{paper/full\_cohort/main.pdf}) reports all of this.
@@ -147,7 +147,7 @@ The research paper (\texttt{paper/full\_cohort/main.pdf}) reports all of this.
 \subsection{Objectives}
 \begin{enumerate}[label=O\arabic*.]
   \item \textbf{Scale the evaluation} from 5 patients to all CHB-MIT case folders (24 folders, 23 unique subjects), applying the chb01/chb21 same-subject rule, so that statistical testing and confidence intervals become possible.
-  \item \textbf{Test the design choices} of the multi-expert network with controls: (a) a gate without confidence input, (b) the plain mean of experts, (c) the best single expert, plus the adversarial-head and vision-expert ablations; and test the capacity hypothesis directly (smaller width, stronger regularisation, fewer experts).
+  \item \textbf{Test the design choices} of the multi-expert network with controls: (a) a gate without confidence input and (b) the plain mean of experts (both now completed, see above), (c) the best single expert; and test the capacity hypothesis directly (smaller width, stronger regularisation, fewer experts).
   \item \textbf{Reduce operating-point noise:} use more than one validation patient, or a threshold rule fixed in advance, and report results at matched sensitivity.
   \item \textbf{Characterise failures:} per-patient analysis of the worst cases (e.g.\ chb02 and chb05), false-alarm sources, and agreement between the two scoring systems.
 \end{enumerate}
