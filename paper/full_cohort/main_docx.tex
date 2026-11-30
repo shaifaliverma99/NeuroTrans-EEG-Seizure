@@ -43,6 +43,9 @@ CHB-MIT also lists one person twice (chb01 and chb21, recorded 1.5 years apart \
 In an earlier five-patient pilot, a multi-expert network did not outperform simple baselines. Five patients are too few for a significance test, though: the smallest exact Wilcoxon $p$ value is 0.0625.
 We therefore repeat the study on the whole database and fix the analysis plan beforehand.
 
+\paragraph{Research gap.}
+Cross-patient CHB-MIT studies differ in patient subset, scoring rule and decision threshold, so their numbers cannot be compared with one another \cite{ali2024,chung2026,zhang2024bspc}. Reports also seldom give subject-level confidence intervals or tests, and multi-representation and gated-fusion models \cite{hariharan2026,ahmad2026} are seldom tested against simple baselines under one leakage-safe protocol with matched ablations. In the literature we could read, we found no study that fixed its primary comparison before running and then tested a multi-expert network on every CHB-MIT subject with subject-level inference. Our search was not systematic, so this is a statement about what we found, not a proof that no such study exists.
+
 \paragraph{What we do not claim.}
 We do \emph{not} present a new architecture. All components of the network have been published (Section~\ref{sec:related}), and a closely related confidence-gated multi-representation fusion already exists \cite{ahmad2026}.
 We also make no claim of better generalisation than other methods and none of clinical readiness.
@@ -51,7 +54,8 @@ We also make no claim of better generalisation than other methods and none of cl
 \begin{enumerate}
   \item A reproducible leave-one-patient-out protocol for all of CHB-MIT: validation subjects are disjoint from the test subject, chb01 and chb21 are never split across train and test, normalisation uses no labels, all seizure-free hours are kept, and events are scored under two rule sets.
   \item A pre-registered primary comparison that uses the subject as the unit of analysis, with a bootstrap interval and a decision rule set in advance. Every outcome is reported with equal prominence.
-  \item A comparison of seven models and three ablation controls, with diagnostics on validation optimism, seed variability and gate behaviour.
+  \item A comparison of seven models and three ablation controls, with diagnostics on validation optimism, seed variability and gate behaviour; variation between patients turns out to exceed variation between models.
+  \item An open pipeline and the fold-level results, so that the analysis can be repeated.
 \end{enumerate}
 
 \begin{figure}[t]
