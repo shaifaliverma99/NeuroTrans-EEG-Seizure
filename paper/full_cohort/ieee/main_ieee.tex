@@ -19,12 +19,11 @@
 \maketitle
 
 \begin{abstract}
-A seizure detector is useful only if it works for patients it has never seen. We test seven classical and neural detectors on all 24 CHB-MIT case folders (23 distinct subjects, \nseiz\ seizures, about \hours\ h held out) with leakage-free leave-one-patient-out training and three seeds per model.
-We fixed one question and its decision rule in advance: does a multi-expert network (\nt, built from published parts) reach higher subject-level AUPRC than a 1-D CNN?
-\textbf{The data do not show this:} the mean paired difference is \primdiff\ (95\% bootstrap CI [\primlo, \primhi]; Wilcoxon $p=\primp$; \primk{} subjects favour \nt).
-Mean AUPRC is \auprcknn--\auprcrf\ across models at a prevalence of \prev, event-level false alarms are \fahtcnbigru--\fahsvm\ per hour, and the spread between subjects (std $\approx$0.3) exceeds the gaps between models.
-Exploratory ablations suggest that the adversarial head and the confidence gate lower AUPRC.
-We propose no new architecture and claim no state-of-the-art result.
+A seizure detector is useful only if it works for patients it has never seen. We test seven classical and neural detectors on all 24 CHB-MIT case folders (23 distinct subjects) with leakage-free leave-one-patient-out training and three seeds per model.
+We fixed one question and its decision rule in advance: does a multi-expert network (built from published parts) reach higher subject-level AUPRC than a 1-D CNN?
+Under that rule the data do not show a difference. Model rankings are unstable across subjects, and the spread between subjects is larger than the gaps between models.
+Exploratory ablations suggest that two components of the multi-expert network, the adversarial head and the confidence gate, do not help.
+We propose no new architecture and claim no state-of-the-art result. All numbers are given in the Results section.
 \end{abstract}
 \begin{IEEEkeywords}
 seizure detection, EEG, CHB-MIT, leave-one-patient-out, evaluation, negative result
@@ -81,7 +80,7 @@ Ablation controls remove the STFT/CWT experts, the adversarial head, or the gate
 \section{Results}
 \textbf{Primary result.} \nt{} minus CNN: $\Delta$AUPRC \primdiff, CI [\primlo, \primhi], $p=\primp$, better in \primk{} subjects: under the frozen rule \nt{} \verdict. The interval is compatible with a loss of 0.09 and a gain of 0.06, so neither equivalence nor a difference is shown.
 
-\textbf{All models (Table~\ref{tab:main}).} The random forest has the highest mean AUROC (\aurocrf) and AUPRC (\auprcrf); \nt{} has \aurocneurotrans{} and \auprcneurotrans{}, the CNN \auprccnnoned. The subjects on which each model is best: \bestcount. Mean AUPRC gaps between models (at most about 0.11) are far below the std across subjects (about 0.3). The only secondary comparison with raw $p<0.05$ is \nt{} over kNN ($+0.075$, $p=0.016$), which does not survive Holm correction (Table~\ref{tab:paired}). Under SzCORE the models produce about 7--20 false alarms per day.
+\textbf{All models (Table~\ref{tab:main}).} The random forest has the highest mean AUROC (\aurocrf) and AUPRC (\auprcrf); \nt{} has \aurocneurotrans{} and \auprcneurotrans{}, the CNN \auprccnnoned. The subjects on which each model is best: \bestcount. Mean AUPRC gaps between models (at most about 0.11) are far below the std across subjects (about 0.3). The only secondary comparison with raw $p<0.05$ is \nt{} over kNN ($+0.075$, $p=0.016$), which does not survive Holm correction (Table~\ref{tab:paired}). Under SzCORE the models produce about 7--20 false alarms per day. Mean AUPRC ranges from \auprcknn{} (kNN) to \auprcrf{} (random forest) at a mean test prevalence of \prev; event-level false alarms range from \fahtcnbigru{} per hour (TCN-BiGRU) to \fahsvm{} per hour (SVM). The test data hold \nseiz{} seizures in about \hours{} h. In the exploratory (post-hoc) ablations, removing the adversarial head or the confidence gate raised AUPRC (see the ablation table below).
 
 \begin{table*}[t]
 \centering\small\caption{LOPO results, mean $\pm$ std over \nsubj\ subjects (3 seeds averaged). Ev.\ = own event scoring (10 s tolerance); SzC.\ = SzCORE (std over folds). FA/h false alarms per hour; FP/day per day.}\label{tab:main}
