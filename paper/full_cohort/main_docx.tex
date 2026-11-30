@@ -111,7 +111,7 @@ The interval is wide. It allows for a loss of 0.09 AUPRC as well as a gain of 0.
 
 \begin{table}[t]
 \centering\small\setlength{\tabcolsep}{3pt}
-\input{tab_paired.tex}
+\resizebox{\textwidth}{!}{\input{tab_paired.tex}}
 \caption{Paired differences in subject-level AUPRC, \nt{} minus comparator ($n=\nsubj$ subjects). The CNN is the pre-registered primary comparison; the others are exploratory with Holm correction.}
 \label{tab:paired}
 \end{table}
@@ -125,7 +125,7 @@ Event sensitivity ranges from \evsensknn{} to \evsenssetcnbigru{} (own scoring),
 
 \begin{table}[t]
 \centering\small\setlength{\tabcolsep}{3pt}
-\input{tab_main.tex}
+\resizebox{\textwidth}{!}{\input{tab_main.tex}}
 \caption{Leave-one-patient-out results (mean $\pm$ std across \nsubj\ subjects; seeds averaged per subject first). AUROC/AUPRC on raw probabilities, the rest after thresholding and post-processing; FA/h with 10-s tolerance and 30-s refractory period. Precision is averaged over folds where it is defined. Bold: best in column.}
 \label{tab:main}
 \end{table}
@@ -144,7 +144,7 @@ Table~\ref{tab:pp} shows that rankings change from subject to subject; AUPRC on 
 
 \begin{table}[t]
 \centering\scriptsize\setlength{\tabcolsep}{3pt}
-\input{tab_persubject.tex}
+\resizebox{\textwidth}{!}{\input{tab_persubject.tex}}
 \caption{AUPRC per held-out subject (seeds averaged; chb01 and chb21 merged). A random predictor's AUPRC equals the subject's prevalence.}
 \label{tab:pp}
 \end{table}
@@ -189,7 +189,7 @@ The seed-to-seed standard deviation of a fold's test AUPRC is \seedsdneurotrans{
 
 \begin{table}[t]
 \centering\small\setlength{\tabcolsep}{3pt}
-\input{tab_abl_paired.tex}
+\resizebox{\textwidth}{!}{\input{tab_abl_paired.tex}}
 \caption{Exploratory paired AUPRC differences for the ablation controls (variant minus comparator, $n=\nsubj$ subjects). Holm correction over the five rows.}
 \label{tab:ablpaired}
 \end{table}

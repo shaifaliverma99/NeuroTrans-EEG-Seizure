@@ -1,13 +1,13 @@
 % Study flow as executed (redrawn). Needs: tikz, libraries positioning, arrows.meta, fit, backgrounds.
 \begin{tikzpicture}[
   font=\footnotesize, >=Stealth, node distance=5mm and 9mm,
-  box/.style={draw=black!70, rounded corners=2pt, align=center, minimum height=9mm, inner sep=3pt, fill=white},
-  data/.style={box, fill=gray!14},
-  proc/.style={box, fill=blue!7},
-  key/.style={box, fill=orange!14},
-  res/.style={box, fill=green!10},
-  lab/.style={font=\scriptsize\bfseries, text=black!65},
-  arr/.style={->, thick, black!75}]
+  box/.style={draw=black, rounded corners=2pt, align=center, minimum height=9mm, inner sep=3pt, fill=white},
+  data/.style={box, fill=white},
+  proc/.style={box, fill=white},
+  key/.style={box, fill=white, very thick},
+  res/.style={box, fill=white, dashed},
+  lab/.style={font=\scriptsize\bfseries, text=black},
+  arr/.style={->, thick, black}]
 % stage 1: data
 \node[data] (raw) {CHB-MIT v1.0.0\\24 case folders, 686 EDF\\SHA-256 verified};
 \node[proc, right=of raw] (pre) {Preprocessing\\18 bipolar channels, 256 Hz\\0.5--40 Hz band-pass\\per-file robust scaling};
