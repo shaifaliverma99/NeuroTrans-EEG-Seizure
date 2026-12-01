@@ -29,5 +29,5 @@ for v, n, m, c, fs in M:
     a = vals(v, ("raw", "auprc")); ax.scatter(100 * prev, a, s=11, marker=m, edgecolor=c, facecolor=("white" if fs == "none" else c), linewidths=.7, label=n)
 ax.plot(100 * np.sort(prev), np.sort(prev), "k:", lw=.8, label="Chance (= prevalence)")
 ax.set_xscale("log"); ax.set_xlabel("Test prevalence (%)"); ax.set_ylabel("Test AUPRC"); ax.grid(alpha=.25, lw=.4)
-ax.legend(fontsize=5.5, frameon=False, loc="upper left"); plt.tight_layout(pad=.3)
-plt.savefig(HERE / "docx_prev.png", dpi=300)
+ax.legend(fontsize=5.5, frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, borderaxespad=0.2); plt.tight_layout(pad=.3)
+plt.savefig(HERE / "docx_prev.png", dpi=300, bbox_inches="tight")

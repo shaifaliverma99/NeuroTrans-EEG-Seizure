@@ -299,6 +299,10 @@ def make_table(header, rows, widths, size=8):
         borders.append(e)
     tblPr.append(borders)
     lay = OxmlElement("w:tblLayout"); lay.set(qn("w:type"), "fixed"); tblPr.append(lay)
+    mar = OxmlElement("w:tblCellMar")
+    for side in ("left", "right"):
+        e = OxmlElement(f"w:{side}"); e.set(qn("w:w"), "45"); e.set(qn("w:type"), "dxa"); mar.append(e)
+    tblPr.append(mar)
     for ci, h in enumerate(header):
         set_cell(t.rows[0].cells[ci], h, "Table Head", bold=True, size=size)
     for ri, row in enumerate(rows, start=1):
@@ -334,6 +338,9 @@ def table(caption, header, rows, widths, size=8):
     make_table(header, rows, widths, size)
     sp = doc.add_paragraph(style="Body Text Indent")
     sp.paragraph_format.space_after = Pt(0)
+    sp.paragraph_format.space_before = Pt(0)
+    sp.paragraph_format.line_spacing = Pt(5)
+    sp.paragraph_format.first_line_indent = Pt(0)
     return TABN[0]
 
 def figure(img, width_in, caption):
@@ -341,10 +348,13 @@ def figure(img, width_in, caption):
     p = doc.add_paragraph(style="Normal")
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(6)
+    p.paragraph_format.keep_with_next = True
     p.add_run().add_picture(str(img), width=Inches(width_in))
     para("Caption", f"Figure {FIGN[0]}.  {caption}")
     return FIGN[0]
 
+SZ = [float(r[6].split("\u00b1")[0]) for r in main_rows]
+M["szlo"], M["szhi"] = f"{min(SZ):.1f}", f"{max(SZ):.1f}"
 # ----------------------------------------------------------------------------- content
 h1("Introduction")
 body_p("Epilepsy is a brain disorder. Doctors diagnose it from, among other things, at least two seizures with no clear trigger, more than 24 hours apart {c:fisher2014}. "
@@ -423,16 +433,13 @@ body_p("The mean difference in AUPRC between the multi-expert network and the CN
        "Under the frozen rule, the network {m:verdict}. The interval allows a loss of 0.09 or a gain of 0.06, so the data show neither equivalence nor a difference.")
 body_p("Table 1 lists the main results. The random forest has the highest mean AUROC ({m:aurocrf}) and AUPRC ({m:auprcrf}). The network reaches {m:aurocneurotrans} and {m:auprcneurotrans}, and the CNN reaches {m:auprccnnoned} AUPRC. "
        "The test data contain {m:nseiz} seizures in about {m:hours} hours of recording. The gaps between models (at most about 0.11 AUPRC) are much smaller than the spread across subjects (about 0.3). "
-       "Only one secondary comparison has a raw p < 0.05, namely the network over kNN (+0.075, p = 0.016), and it does not survive Holm correction (Table 3). Event false alarms range from {m:fahtcnbigru} to {m:fahsvm} per hour (Table 2).")
-table("Mean \u00b1 standard deviation across 23 subjects of the area under the ROC curve (AUROC) and the area under the precision\u2013recall curve (AUPRC).",
-      ["Model", "AUROC", "AUPRC"],
-      [[short(r[0]), r[1].replace(" \u00b1 ", "\u00b1"), r[2].replace(" \u00b1 ", "\u00b1")] for r in main_rows], [1.45, 0.9, 0.9], size=8)
-table("Event-level results: event sensitivity and false alarms per hour (own scoring), and false positives per day (SzCORE).",
-      ["Model", "Event sens.", "FA/h", "SzCORE FP/day"],
-      [[short(r[0]), r[3].replace(" \u00b1 ", "\u00b1"), r[4].replace(" \u00b1 ", "\u00b1"), r[6].replace(" \u00b1 ", "\u00b1")] for r in main_rows], [1.15, 0.8, 0.65, 0.85], size=7.5)
-table("Paired difference in AUPRC, multi-expert network minus comparator (23 subjects). The CNN is the pre-registered comparison; the rest are exploratory.",
+       "Only one secondary comparison has a raw p < 0.05, namely the network over kNN (+0.075, p = 0.016), and it does not survive Holm correction (Table 2). Event false alarms range from {m:fahtcnbigru} to {m:fahsvm} per hour (Table 1). Under the SzCORE rules, the models produce {m:szlo} to {m:szhi} false positives per day, and their ranking differs from the ranking by AUPRC.")
+table("Main results, mean \u00b1 standard deviation across 23 subjects. FA/h = false alarms per hour.",
+      ["Model", "AUROC", "AUPRC", "Event sens.", "FA/h"],
+      [[short(r[0])] + [r[i].replace(" \u00b1 ", "\u00b1") for i in (1, 2, 3, 4)] for r in main_rows], [0.92, 0.56, 0.56, 0.56, 0.6], size=7)
+table("Paired AUPRC difference, multi-expert network minus comparator. The CNN is the pre-registered comparison (n/a: no correction); the rest are exploratory.",
       ["Comparator", "\u0394 AUPRC", "95% CI", "Holm p"],
-      [[r[0], r[1], r[2], r[4]] for r in paired_rows], [1.0, 0.62, 1.1, 0.58], size=7)
+      [[r[0], r[1], r[2], ("n/a" if r[4] in ("\u2013", "-", "--") else r[4])] for r in paired_rows], [1.0, 0.6, 1.05, 0.55], size=7)
 
 h2("II.  Differences between patients")
 body_p("For a single subject, AUPRC ranges from about 0.00 to 0.82\u20130.95, depending on the model, and the best model changes from subject to subject (Figure 2). "
@@ -442,10 +449,10 @@ figure(HERE / "docx_persubject.png", 3.2, "Test AUPRC for each held-out subject 
 body_p("Chance-level AUPRC equals the prevalence, so with prevalence between 0.07% and 1.4% even a small AUPRC carries information. Prevalence does not explain which subjects fail (Figure 3). "
        "Across the 23 subjects, the Spearman correlation between prevalence and AUPRC is {m:rhorf} (p = {m:rhoprf}) for the random forest, {m:rhocnnoned} (p = {m:rhopcnnoned}) for the CNN and "
        "{m:rhoneurotrans} (p = {m:rhopneurotrans}) for the network. We therefore see no relation.")
-figure(HERE / "docx_prev.png", 3.0, "Test AUPRC against seizure prevalence for each subject (logarithmic horizontal axis). The dotted line is chance level.")
+figure(HERE / "docx_prev.png", 2.45, "Test AUPRC against seizure prevalence for each subject (logarithmic horizontal axis). The dotted line is chance level.")
 
 h2("III.  Ablations (exploratory)")
-body_p("Removing the STFT and CWT experts changes mean AUPRC by {m:dauprcablnovision}, which is indistinguishable from zero (Table 4). Removing the adversarial head raises it by {m:dauprcablnoadv} "
+body_p("Removing the STFT and CWT experts changes mean AUPRC by {m:dauprcablnovision}, which is indistinguishable from zero (Table 3). Removing the adversarial head raises it by {m:dauprcablnoadv} "
        "(95% CI [{m:postloablnoadvvsneurotrans}, {m:posthiablnoadvvsneurotrans}], Holm p = {m:posthablnoadvvsneurotrans}, better in {m:kdauprcablnoadv} subjects), and replacing the gate by a plain merge raises it by "
        "{m:dauprcablnogate} (Holm p = {m:posthablnogatevsneurotrans}). Removing only the gate\u2019s confidence input changes it by {m:postdablgatenoconfvsneurotrans} (no difference), while a plain mean of the experts raises it by "
        "{m:postdablmeanfusionvsneurotrans} (Holm p = {m:posthablmeanfusionvsneurotrans}). The learned gate therefore adds nothing over simple averaging here. We chose these comparisons after seeing the main result, "
@@ -458,19 +465,20 @@ rows = []
 for k, lab in order:
     a = ab[k]
     pr = abp.get(k)
-    rows.append([lab, a[1].replace(" \u00b1 ", "\u00b1"), pr[2] if pr else "\u2013", pr[5] if pr else "\u2013"])
-table("Ablation controls: mean AUPRC (\u00b1 standard deviation across subjects), difference from the full network, and Holm-corrected p value (seven post-hoc comparisons).",
-      ["Variant", "AUPRC", "\u0394 vs full", "Holm p"], rows, [1.45, 0.9, 0.55, 0.5], size=7.5)
+    rows.append([lab, a[1].replace(" \u00b1 ", "\u00b1"), pr[2] if pr else "n/a", pr[5] if pr else "n/a"])
+table("Ablation controls: mean AUPRC (\u00b1 standard deviation across subjects), difference from the full network, and Holm-corrected p value (seven post-hoc comparisons). n/a = not applicable (reference row).",
+      ["Variant", "AUPRC", "\u0394 vs full", "Holm p"], rows, [1.2, 0.75, 0.65, 0.6], size=7)
 
 h2("IV.  Earlier results: original repository and pilot")
 body_p("This work started from a five-patient pipeline (chb01, 02, 03, 05 and 08) with patient-level splits. On unseen patients it reached a ROC-AUC of about 0.865, but its average precision was only 0.186 "
        "(random baseline 0.027) and its recall was about 28% at a 0.5 threshold (0\u201360% across folds). Its patient-specific recall of 84.5% is inflated by leakage, as the repository\u2019s own README notes. "
-       "We then ran the same five patients with the seven models of this paper, using one validation patient (Table 5). In the pilot the 1-D CNN had the highest AUPRC, whereas on 23 subjects the random forest does. "
-       "The pilot AUROC is higher, and the pilot AUPRC of TCN-BiGRU (0.092) is far below its full-cohort value, so a ranking based on five patients is unstable. "
-       "Average precision cannot be compared with the repository, because the prevalences differ (0.027 against about 0.0043).")
-table("Pilot (five patients, one validation patient) and full cohort (23 subjects), mean over patients.",
+       "We then ran the same five patients with the seven models of this paper, using one validation patient (Table 4).")
+table("Pilot (five patients) and full cohort (23 subjects), mean over patients.",
       ["Model", "Pilot AUROC", "Pilot AUPRC", "Full AUROC", "Full AUPRC"],
       [[short(r[0]), r[1], r[2], r[3], r[4]] for r in pilot_rows], [1.0, 0.55, 0.55, 0.55, 0.55], size=7)
+body_p("In the pilot the 1-D CNN had the highest AUPRC, whereas on 23 subjects the random forest does. "
+       "The pilot AUROC is higher, and the pilot AUPRC of TCN-BiGRU (0.092) is far below its full-cohort value, so a ranking based on five patients is unstable. "
+       "Average precision cannot be compared with the repository, because the prevalences differ (0.027 against about 0.0043).")
 
 h1("Discussion and Limitations")
 h2("I.  What the results show")
