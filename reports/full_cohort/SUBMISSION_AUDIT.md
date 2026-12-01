@@ -15,7 +15,7 @@ What was checked, what holds, and what is **not yet valid for a final submission
 | Pilot-vs-full consistency | Pilot (5 patients) and full cohort agree on the qualitative result; the pilot is not reused for any full-cohort number. |
 
 ## B. Not valid / not finished for a final submission (must fix or disclose)
-1. **Ahmad et al. 2026 was not read** (publisher page needs a cookie hand-shake). The papers say so and make no novelty claim against it. A reviewer will expect a proper comparison. *Action: read it, add 2-3 sentences.*
+1. **Ahmad et al. 2026: now read in full (2026-12-01).** Closest method (pretrained CNN experts on waveform/STFT/CWT images, MLP fusion + confidence rule). It evaluates a cleaned, class-balanced set of 2,598 windows from seizure-containing recordings, reports window-level metrics only (no false-alarm rate, AUPRC or event scoring), and its numbers (96-97 % balanced accuracy under leave-one-patient-out) are not comparable with ours. Both papers now describe it accurately and make no novelty claim for confidence-gated fusion.
 2. **Abstract-only sources:** Chung 2026, Tazaki 2025, Yang 2023 (only abstracts were readable). Do not cite details beyond the abstracts.
 3. **Ablation findings are post hoc** (adversarial head, gate). They were chosen after the primary result was known and must stay labelled exploratory.
 4. **Two further controls (gate without confidence input, mean of experts) are now in the results** (72/72 folds each, finished 2026-11-30, exploratory). Gate without confidence input: no difference from the full model; plain mean of experts: better than the full model (Holm p = 0.015). Still post hoc.
@@ -33,3 +33,5 @@ New architecture; state of the art; clinical readiness; superiority over publish
 
 ## D. IEEE paper reference clean-up (2026-12-01)
 The 6-page IEEE paper now cites only peer-reviewed or archival sources (33 references). Removed as preprint-only or not verifiable: Bai 2018 (replaced by Lea et al., CVPR 2017), Dan 2025 benchmark (arXiv), Hariharan 2026 (arXiv), Pale 2023 (arXiv), Tazaki 2025 (no DOI). All 31 cited references with a DOI were re-checked against Crossref (title, year, first author). Fixed a misuse: Richardson 2024 argues ROC-AUC is *not* distorted by imbalance, so it is now cited as the counter-view, not as support for precision-recall. Ahmad 2026 is kept as "closely related" but unread (title/metadata only); Chung 2026 and Yang 2023 are cited only for what their abstracts state. The long paper still uses its older reference list.
+
+(2026-12-01) Item B1 above is resolved: the Ahmad et al. full text was provided and read; the Related Work and comparison sections of the journal and IEEE papers were rewritten from it. Remaining reader-visible caveat: its exact number of leave-one-patient-out iterations is not stated in the text we extracted, so we do not quote one.
