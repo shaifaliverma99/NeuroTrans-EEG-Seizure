@@ -19,6 +19,7 @@
 24 case folders (chb01--chb24; 686 EDF files, SHA-256 verified); chb01 and chb21 are one subject, so statistics use \nsubj{} subjects.
 Leave-one-patient-out; 2 validation subjects per fold (early stopping and F1-optimal threshold); same-subject rule applied; seeds averaged per subject; $\pm$ = std across subjects.
 Own event scoring: 10~s tolerance, 30~s refractory; SzCORE rules via \texttt{timescoring}. Mean seizure prevalence of the test data: \prev.
+Models: seven main detectors (random forest, kNN, SVM, 1-D CNN, TCN--BiGRU, SE-TCN-BiGRU, NeuroTrans-Net) and five ablation controls of NeuroTrans-Net (without STFT/CWT experts, without adversarial head, without gate, gate without confidence input, plain mean of experts). All 12 variants have 24 folds $\times$ 3 seeds. The SzCORE table covers the seven main models only.
 
 \begin{figure}[h]
 \centering\resizebox{0.92\textwidth}{!}{\input{fig_flow.tex}}
@@ -48,7 +49,7 @@ Pre-registered primary comparison: NeuroTrans-Net vs.\ the 1-D CNN, paired diffe
 \section{Controls and diagnostics}
 \begin{table}[h]
 \centering\small\input{tab_ctrl.tex}
-\caption{Ablation controls (mean $\pm$ std across subjects). Differences smaller than the seed-to-seed spread are inconclusive.}
+\caption{Ablation controls (mean $\pm$ std across subjects). Differences smaller than the seed-to-seed spread are inconclusive. All five controls are post hoc and exploratory.}
 \end{table}
 \begin{table}[h]
 \centering\small\resizebox{\textwidth}{!}{\input{tab_abl_paired.tex}}
