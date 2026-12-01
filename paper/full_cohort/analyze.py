@@ -113,7 +113,7 @@ for i, b in enumerate(order):
 L = ["\\begin{tabular}{lccccc}", "\\toprule", "NeuroTrans-Net vs & mean $\\Delta$AUPRC & 95\\% bootstrap CI & Wilcoxon $p$ & Holm $p$ & subjects better \\\\", "\\midrule"]
 for b, (m, lo, hi, p, k, n) in res.items():
     tag = " (primary)" if b == "cnn1d" else ""
-    L.append(f"{NAME[b]}{tag} & {m:+.3f} & [{lo:+.3f}, {hi:+.3f}] & {p:.3f} & {'--' if b == 'cnn1d' else f'{holm[b]:.3f}'} & {k}/{n} \\\\")
+    L.append(f"{NAME[b]}{tag} & {m:+.3f} & [{lo:+.3f}, {hi:+.3f}] & {p:.3f} & {'n/a' if b == 'cnn1d' else f'{holm[b]:.3f}'} & {k}/{n} \\\\")
 (OUT / "tab_paired.tex").write_text("\n".join(L + ["\\bottomrule", "\\end{tabular}"]) + "\n")
 verdict = "not available"
 if "cnn1d" in res:
