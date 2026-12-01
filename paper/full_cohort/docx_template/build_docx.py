@@ -462,11 +462,11 @@ abp = {r[0]: r for r in ablp_rows if r[1].startswith("NeuroTrans")}
 order = [("NeuroTrans-Net (full)", "Full network (reference)"), ("w/o STFT+CWT experts", "No STFT/CWT experts"), ("w/o adversarial head", "No adversarial head"),
          ("w/o confidence gate (plain merge)", "No gate (plain merge)"), ("gate without confidence input", "Gate, no confidence input"), ("plain mean of experts", "Plain mean of experts")]
 rows = []
-for k, lab in order:
+for k, lab in order[1:]:
     a = ab[k]
     pr = abp.get(k)
-    rows.append([lab, a[1].replace(" \u00b1 ", "\u00b1"), pr[2] if pr else "0.000", pr[5] if pr else "not tested"])
-table("Ablation controls: mean AUPRC (\u00b1 standard deviation across subjects), difference from the full network, and Holm-corrected p value (seven post-hoc comparisons). The full network is the reference, so it is not tested against itself.",
+    rows.append([lab, a[1].replace(" \u00b1 ", "\u00b1"), pr[2], pr[5]])
+table("Ablation controls: mean AUPRC (\u00b1 standard deviation across subjects), difference from the full network, and Holm-corrected p value (seven post-hoc comparisons). Baseline: the full network scores " + ab["NeuroTrans-Net (full)"][1].replace(" \u00b1 ", "\u00b1") + " AUPRC; each row shows the change from it.",
       ["Variant", "AUPRC", "\u0394 vs full", "Holm p"], rows, [1.2, 0.75, 0.65, 0.6], size=7)
 
 h2("IV.  Earlier results: original repository and pilot")
