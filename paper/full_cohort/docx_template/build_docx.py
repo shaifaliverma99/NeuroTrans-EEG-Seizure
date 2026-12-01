@@ -343,6 +343,28 @@ def table(caption, header, rows, widths, size=8):
     sp.paragraph_format.first_line_indent = Pt(0)
     return TABN[0]
 
+EQN = [0]
+def eq(parts):
+    """Equation paragraph: centred expression, number in parentheses flush right (template rule). parts = [(text, 'sub'|'sup'|None), ...]"""
+    from docx.enum.text import WD_TAB_ALIGNMENT
+    EQN[0] += 1
+    p = doc.add_paragraph(style="Body Text Indent")
+    pf = p.paragraph_format
+    pf.first_line_indent = Pt(0)
+    pf.space_before = Pt(3); pf.space_after = Pt(3)
+    pf.tab_stops.add_tab_stop(Inches(1.55), WD_TAB_ALIGNMENT.CENTER)
+    pf.tab_stops.add_tab_stop(Inches(3.2), WD_TAB_ALIGNMENT.RIGHT)
+    p.add_run("\t")
+    for text, mode in parts:
+        r = p.add_run(text)
+        r.italic = True if mode is None and text.strip() and text.strip()[0].isalpha() and len(text.strip()) <= 2 else None
+        if mode == "sub":
+            r.font.subscript = True
+        elif mode == "sup":
+            r.font.superscript = True
+    p.add_run(f"\t({EQN[0]})")
+    return EQN[0]
+
 def figure(img, width_in, caption):
     FIGN[0] += 1
     p = doc.add_paragraph(style="Normal")
@@ -380,9 +402,6 @@ bullets(["A reproducible test protocol for all of CHB-MIT, in which no patient a
          "Open code and results for every fold, so every table can be regenerated."])
 body_p("We do not claim a new architecture. Every part of the network is already published, and a closely related method that combines waveform, short-time Fourier transform (STFT) and continuous wavelet transform (CWT) experts "
        "with a confidence gate exists {c:ahmad2026}. We also do not claim that the detector is ready for clinical use, or that it beats other published work.")
-figure(HERE / "fig_flow_col.png", 3.2,
-       "Study flow. Early stopping and the decision threshold use the two validation patients only; the test patient is used once. Thick boxes mark the protocol and the pre-registered statistics.")
-
 h1("Related Work")
 body_p("**Evaluation of seizure detectors.** How seizure events are scored changes the reported performance of a detector {c:temko2011}. For rare events, precision\u2013recall curves are often preferred to ROC curves {c:saito2015}, "
        "although others argue that the area under the ROC curve is not distorted by class imbalance {c:richardson2024}. We report both, and we give the seizure prevalence next to every area under the precision\u2013recall curve (AUPRC), "
@@ -396,7 +415,18 @@ body_p("**Closest work.** Ahmad et al. {c:ahmad2026} describe the closest method
        "(1,299 seizure and 1,299 non-seizure). They report window-level metrics, but we found no false-alarm rate, AUPRC or event-level score. Our network is trained end to end with a learned gate. "
        "Because confidence-gated fusion over waveform, STFT and CWT experts is their idea, we make no novelty claim for it. Ali et al. {c:ali2024} use subject-wise leave-one-out evaluation with a random forest on CHB-MIT; we read that paper in full, and it is another close protocol.")
 
-h1("Data and Methods")
+h1("Methodology")
+body_p("Figure 1 gives an overview of the method. We asked one question, whether a multi-expert network detects seizures better in new patients than a simple CNN, and we built the whole pipeline around testing it fairly. "
+       "The pipeline has five steps:")
+figure(HERE / "fig_flow_col.png", 3.2,
+       "Study flow. Early stopping and the decision threshold use the two validation patients only; the test patient is used once. Thick boxes mark the protocol and the pre-registered statistics.")
+
+for item in ["Prepare the data. Check every recording, keep the 18 shared channels, filter and normalise the signals, and cut them into labelled 4-s windows (Sections I and II).",
+             "Hold out one patient at a time. The held-out patient is used only for testing, two other patients are used only for validation, and everyone else is used for training (Section III).",
+             "Train the detectors. Train seven models, including the multi-expert network and five ablated versions of it, each with three random seeds (Section IV).",
+             "Score the decisions. Turn the probabilities into alarms and count detected seizures and false alarms with two scoring systems (Section V).",
+             "Compare the models. Use subject-level statistics and a decision rule that was fixed before any result existed (Section VI)."]:
+    para("NumberedList", item)
 h2("I.  Data")
 body_p("We use CHB-MIT v1.0.0 {c:guttag2010chbmit,goldberger2000,shoeb2009,pollard2026}, which has 24 case folders and 686 EDF files. We checked every file against the official SHA-256 sums. "
        "Because chb01 and chb21 are the same person, there are {m:nsubj} subjects, and all statistics treat the subject as the unit. We processed 673 of the 686 files. "
@@ -418,14 +448,25 @@ body_p("The multi-expert network ({m:nparamsnt} M parameters) combines published
        "Two more experts are CNNs on STFT and CWT {c:torrence1998} images, and a fourth is a small network on the hand-crafted features. A soft gate weights the four experts using each expert\u2019s confidence, "
        "and a gradient-reversal head {c:ganin2016} discourages patient-specific features. Five ablation controls remove the STFT and CWT experts, the adversarial head, the gate (replaced by a plain merge), "
        "the gate\u2019s confidence input, or replace the gate by a plain mean of the experts. The last two controls were added after the main run and use the same protocol.")
-h2("V.  Scoring and statistics")
+h2("V.  Scoring")
 body_p("Probabilities are smoothed over 3 windows, and an alarm requires 2 consecutive positive windows. The threshold is the value that maximises the F1 score on the validation subjects. "
        "In our own event scoring, a seizure counts as detected if an alarm falls within 10 s of its start or end; alarms closer than 30 s are merged, and false alarms are counted per hour of recording. "
        "We also re-score the same decisions with SzCORE {c:dan2025szcore}, which counts false positives per day. Precision is undefined when a fold predicts no positive window ({m:nprecnan} of {m:nfoldsmodels} results); "
-       "we average over the defined values.")
-body_p("The pre-registered main comparison is the multi-expert network against the 1-D CNN. It uses the paired difference in subject-level AUPRC, a two-sided Wilcoxon signed-rank test {c:wilcoxon1945} and a 95% bootstrap interval "
-       "(10,000 resamples of subjects). We count the network as an improvement only if the interval excludes zero in its favour and p < 0.05. All other comparisons are exploratory and use Holm correction. "
+       "we average over the defined values. The two main event measures are, in words, the share of annotated seizures that were detected and the number of false alarms per hour of recording:")
+eq([("Event sensitivity = detected / annotated seizures", None)])
+eq([("FA/h = false alarms / hours recorded", None)])
+body_p("A random detector scores an AUPRC equal to the seizure prevalence, which is the number of seizure windows divided by all windows.")
+h2("VI.  Statistical analysis")
+body_p("The pre-registered main comparison is the multi-expert network against the 1-D CNN. For each subject s, we take the difference in AUPRC, averaged over the three seeds, as in (3), and then its mean over the N = 23 subjects, as in (4):")
+eq([("\u0394", None), ("s", "sub"), (" = AUPRC", None), ("network", "sub"), ("(s) \u2212 AUPRC", None), ("CNN", "sub"), ("(s)", None)])
+eq([("\u0394AUPRC = (1/N) \u03a3", None), ("s", "sub"), (" \u0394", None), ("s", "sub")])
+body_p("We test this with a two-sided Wilcoxon signed-rank test {c:wilcoxon1945} and a 95% bootstrap interval (10,000 resamples of subjects). We count the network as an improvement only if the interval excludes zero in its favour and p < 0.05. All other comparisons are exploratory and use Holm correction. "
        "The plan was committed to the repository before the first fold was trained.")
+
+h2("VII.  Implementation")
+body_p("The neural models use a learning rate of 0.002, weight decay of 0.01, dropout of 0.3 and a batch size of 512, with bf16 mixed precision. Each epoch uses all seizure windows and a random subsample of the seizure-free windows. "
+       "The classical models are capped at 40,000 training windows. All runs used one NVIDIA B200 GPU slice with PyTorch 2.7, scikit-learn 1.6.1, MNE 1.12.1 and the timescoring package for SzCORE. "
+       "A fixed random seed (0, 1 or 2) controls every run, and the settings are stored with each fold result.")
 
 h1("Results")
 h2("I.  Main comparison")
@@ -511,9 +552,6 @@ h1("Conclusion")
 body_p("We tested seven detectors on all 23 CHB-MIT subjects with an analysis plan fixed beforehand. The multi-expert network showed no demonstrated gain over a 1-D CNN (mean AUPRC difference {m:primdiff}, 95% CI [{m:primlo}, {m:primhi}]). "
        "Exploratory ablations suggest that its adversarial head and learned gate lower AUPRC. Precision and false-alarm rates are still far from what clinical use needs, and patients differ more than models do. "
        "We claim neither a new architecture nor better generalisation. Anyone claiming that deep or multi-branch models generalise better should compare against a tuned feature-based baseline under the same protocol.")
-
-h1("Acknowledgements")
-body_p("An AI assistant (Claude, Anthropic) was used to help write analysis code and to draft and reword text.")
 
 h1("References")
 REF_ANCHOR = len(list(body.iterchildren()))  # references are appended after all citations are known
