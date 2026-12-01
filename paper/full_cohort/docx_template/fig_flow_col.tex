@@ -1,0 +1,14 @@
+\documentclass[border=2pt]{standalone}
+\usepackage[T1]{fontenc}\usepackage{times}\usepackage{tikz}\usetikzlibrary{positioning,arrows.meta}
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize\sffamily, >=Stealth, node distance=3.2mm,
+  box/.style={draw=black, rounded corners=2pt, align=center, text width=7.7cm, inner sep=3pt, fill=white},
+  key/.style={box, very thick}, sc/.style={box, dashed}, arr/.style={->, thick}]
+\node[box] (a) {\textbf{Data:} CHB-MIT v1.0.0, 24 case folders, 686 EDF files (checksum verified)\\673 files used, 873,537 four-second windows, 185 seizures};
+\node[key, below=of a] (b) {\textbf{Leave-one-patient-out, 24 folds} (23 subjects; chb01 and chb21 never split)\\Test patient used once; two validation subjects for early stopping and threshold; seeds 0, 1, 2};
+\node[box, below=of b] (c) {\textbf{Seven detectors:} random forest, kNN, SVM; 1-D CNN, TCN-BiGRU, SE-TCN-BiGRU; multi-expert network (with five ablation controls)};
+\node[sc, below=of c] (d) {\textbf{Scoring:} own event scoring (10-s tolerance, false alarms per hour) and SzCORE (false positives per day)};
+\node[key, below=of d] (e) {\textbf{Subject-level statistics} (n = 23): network vs.\ 1-D CNN decided by a rule fixed in advance (paired difference in AUPRC, Wilcoxon test, 95\% bootstrap interval); all other comparisons exploratory};
+\foreach \x/\y in {a/b,b/c,c/d,d/e} \draw[arr] (\x) -- (\y);
+\end{tikzpicture}
+\end{document}
