@@ -87,7 +87,7 @@ With only a few hundred seizure windows per training fold, a larger model has mo
 \section{Work completed so far (design $\rightarrow$ prototype $\rightarrow$ testing)}
 \subsection{Pipeline}
 \begin{itemize}
-  \item \textbf{Data:} CHB-MIT v1.0.0 \cite{guttag2010chbmit,goldberger2000,shoeb2009}; five patients (chb01, chb02, chb03, chb05, chb08): 175 recordings, 155{,}543 four-second windows (about 173~h), 27 seizures (7, 3, 7, 5, 5). Files verified against PhysioNet SHA-256 sums.
+  \item \textbf{Data:} CHB-MIT v1.0.0 \cite{guttag2010chbmit,shoeb2009}; five patients (chb01, chb02, chb03, chb05, chb08): 175 recordings, 155{,}543 four-second windows (about 173~h), 27 seizures (7, 3, 7, 5, 5). Files verified against PhysioNet SHA-256 sums.
   \item \textbf{Preprocessing:} 18 bipolar channels at 256~Hz, 0.5--40~Hz band-pass, per-recording robust normalisation (label-free), 4-s windows labelled seizure if $\ge$2~s overlap an annotation; all seizure-free recordings kept.
   \item \textbf{Protocol:} leave-one-patient-out. One other patient, drawn per seed, is the validation patient (early stopping and threshold); the test patient is used once. A same-subject rule (chb01/chb21) is implemented but not triggered here. Three seeds; seeds averaged per patient, then mean $\pm$ std across patients.
   \item \textbf{Scoring:} AUROC/AUPRC on raw probabilities; thresholded metrics after causal smoothing and minimum-duration filtering; event-level false alarms per hour (10-s tolerance, 30-s refractory) and re-scoring with the SzCORE rules \cite{dan2025szcore}.
