@@ -379,12 +379,12 @@ SZ = [float(r[6].split("\u00b1")[0]) for r in main_rows]
 M["szlo"], M["szhi"] = f"{min(SZ):.1f}", f"{max(SZ):.1f}"
 # ----------------------------------------------------------------------------- content
 h1("Introduction")
-body_p("Epilepsy is a brain disorder. Doctors diagnose it from, among other things, at least two seizures with no clear trigger, more than 24 hours apart {c:fisher2014}. "
-       "Reading many hours of electroencephalography (EEG) recordings to find seizures takes a long time, so automatic detection is an active research topic {c:siddiqui2020}. "
+body_p("Epilepsy is a brain disorder that causes repeated seizures. "
+       "Reading many hours of electroencephalography (EEG) recordings to find seizures takes a long time, so automatic seizure detection is an active research topic. "
        "But a detector only helps if it also works on new patients. A common mistake is to put recordings from the same patient into both training and testing. "
        "The model then learns to recognise the patient instead of the seizure, and the scores look better than they really are {c:brookshire2024}. "
        "There are now guidelines for testing and scoring seizure detectors properly {c:beniczky2018}, and an open framework for scoring seizure events {c:dan2025szcore}.")
-body_p("We use CHB-MIT {c:guttag2010chbmit}, a public EEG database of children with epilepsy. It is shared through PhysioNet {c:goldberger2000} and was first described by Shoeb {c:shoeb2009}. It lists one person twice (chb01 and chb21, recorded about 1.5 years apart), "
+body_p("We use CHB-MIT {c:guttag2010chbmit}, a public EEG database of children with epilepsy. It was first described by Shoeb {c:shoeb2009}. It lists one person twice (chb01 and chb21, recorded about 1.5 years apart), "
        "so we treat them as one subject. We first ran a small pilot with five patients, where a multi-expert network did not beat simple baselines. "
        "Five patients are too few for a proper statistical test, though (the smallest possible exact Wilcoxon p value is 0.0625). "
        "So we repeated the study on the whole database, and we fixed the analysis plan before we started.")
@@ -404,7 +404,7 @@ body_p("We do not claim a new architecture. Every part of the network is already
        "with a confidence gate exists {c:ahmad2026}. We also do not claim that the detector is ready for clinical use, or that it beats other published work.")
 h1("Related Work")
 body_p("**Evaluation of seizure detectors.** How seizure events are scored changes how good a detector looks {c:temko2011}. For rare events, precision–recall curves are often preferred to ROC curves {c:saito2015}, but others argue that the area under the ROC curve is not distorted by rare events {c:richardson2024}. We report both, and we show the seizure prevalence next to the area under the precision–recall curve (AUPRC).")
-body_p("**Detection in new patients.** Other work tries to help detectors on new patients with transfer learning {c:zhang2020transfer} and with unsupervised domain adaptation {c:wang2024uda}. For seizure prediction, domain adaptation has also been used {c:jemal2024}. Every part of our network already exists in the literature. Gradient reversal {c:ganin2016} removes patient identity from learned features, and it has been used for patient-independent seizure detection {c:yang2023}. Another study uses a patient-adversarial network {c:zhang2024bspc}. Conformer encoders {c:gulati2020} come from speech recognition.")
+body_p("**Detection in new patients.** Other work tries to help detectors on new patients with transfer learning {c:zhang2020transfer} and with unsupervised domain adaptation {c:wang2024uda}. Every part of our network already exists in the literature. Gradient reversal {c:ganin2016} removes patient identity from learned features, and it has been used for patient-independent seizure detection {c:yang2023}. Another study uses a patient-adversarial network {c:zhang2024bspc}. Conformer encoders {c:gulati2020} come from speech recognition.")
 body_p("**Closest work.** The closest method we found is by Ahmad et al. {c:ahmad2026}. They use pretrained CNN experts on waveform, STFT and CWT images, a small neural network that fuses their outputs, and a confidence rule. They test on a cleaned set of 2,598 windows with equal numbers of seizure and non-seizure windows, and they report window-level scores only. We make no novelty claim for confidence-gated fusion. Ali et al. {c:ali2024} use subject-wise leave-one-out evaluation with a random forest on CHB-MIT; we read that paper in full, and it is another close protocol.")
 
 h1("Methodology")
