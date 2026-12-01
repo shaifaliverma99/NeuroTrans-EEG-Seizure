@@ -73,7 +73,7 @@ For each of the 24 test folders, two other subjects (drawn separately for each s
 
 \begin{table}[t]
 \centering\small\setlength{\tabcolsep}{4pt}
-\caption{Parameters and mean training time per fold (3 seeds, 24 folds, one NVIDIA B200 MIG slice). n/a = not a neural network, so there are no trainable weights to count. Times cover training only (feature extraction excluded); ablation runs shared the GPU with other jobs, so small differences in time are not meaningful.}\label{tab:cost}
+\caption{Parameters and mean training time per fold (3 seeds, 24 folds, one NVIDIA B200 MIG slice). The random forest, kNN and SVM have no fixed count of learned weights, so their main setting is given instead. Times cover training only (feature extraction excluded); ablation runs shared the GPU with other jobs, so small differences in time are not meaningful.}\label{tab:cost}
 \input{../ieee/tab_ieee_cost.tex}
 \end{table}
 
