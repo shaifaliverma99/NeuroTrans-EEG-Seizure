@@ -30,3 +30,6 @@ What was checked, what holds, and what is **not yet valid for a final submission
 
 ## C. What the papers do **not** claim
 New architecture; state of the art; clinical readiness; superiority over published methods; a causal explanation of any failure.
+
+## D. IEEE paper reference clean-up (2026-12-01)
+The 6-page IEEE paper now cites only peer-reviewed or archival sources (33 references). Removed as preprint-only or not verifiable: Bai 2018 (replaced by Lea et al., CVPR 2017), Dan 2025 benchmark (arXiv), Hariharan 2026 (arXiv), Pale 2023 (arXiv), Tazaki 2025 (no DOI). All 31 cited references with a DOI were re-checked against Crossref (title, year, first author). Fixed a misuse: Richardson 2024 argues ROC-AUC is *not* distorted by imbalance, so it is now cited as the counter-view, not as support for precision-recall. Ahmad 2026 is kept as "closely related" but unread (title/metadata only); Chung 2026 and Yang 2023 are cited only for what their abstracts state. The long paper still uses its older reference list.
