@@ -149,9 +149,6 @@ No model was tuned, so any of them could be under- or over-regularised. Thirteen
 \section{Conclusion}
 We tested seven detectors on all 23 CHB-MIT subjects with an analysis plan fixed beforehand. The multi-expert network showed no demonstrated gain over a 1-D CNN (\primdiff, CI [\primlo, \primhi]). Exploratory ablations suggest that its adversarial head and learned gate lower AUPRC. False-alarm rates and precision are still far from what clinical use needs. We claim neither a new architecture nor better generalisation. Anyone claiming that deep or multi-branch models generalise better should compare against a tuned feature-based baseline under the same protocol.
 
-\section*{Reproducibility}
-Settings: \texttt{configs/b200.yaml}, \texttt{eval.n\_val\_patients=2}, seeds 0--2, one NVIDIA B200 MIG slice; PyTorch 2.7.0a0, scikit-learn 1.6.1, MNE 1.12.1, timescoring 0.0.7. Code, fold results and the analysis plan are at github.com/shaifaliverma99/NeuroTrans-EEG-Seizure.
-
 {\footnotesize
 \bibliographystyle{IEEEtran}
 \bibliography{../../references}
