@@ -437,9 +437,9 @@ body_p("Table 1 lists the main results. The random forest has the highest mean A
 table("Main results, mean \u00b1 standard deviation across 23 subjects. FA/h = false alarms per hour.",
       ["Model", "AUROC", "AUPRC", "Event sens.", "FA/h"],
       [[short(r[0])] + [r[i].replace(" \u00b1 ", "\u00b1") for i in (1, 2, 3, 4)] for r in main_rows], [0.92, 0.56, 0.56, 0.56, 0.6], size=7)
-table("Paired AUPRC difference, multi-expert network minus comparator. The CNN is the pre-registered comparison (n/a: no correction); the rest are exploratory.",
-      ["Comparator", "\u0394 AUPRC", "95% CI", "Holm p"],
-      [[r[0], r[1], r[2], ("n/a" if r[4] in ("\u2013", "-", "--") else r[4])] for r in paired_rows], [1.0, 0.6, 1.05, 0.55], size=7)
+table("Paired AUPRC difference, multi-expert network minus comparator. The CNN row is the pre-registered test (raw Wilcoxon p value); the other p values are Holm-corrected and exploratory.",
+      ["Comparator", "\u0394 AUPRC", "95% CI", "p value"],
+      [[r[0], r[1], r[2], (r[3] if r[4] in ("\u2013", "-", "--") else r[4])] for r in paired_rows], [1.0, 0.6, 1.05, 0.55], size=7)
 
 h2("II.  Differences between patients")
 body_p("For a single subject, AUPRC ranges from about 0.00 to 0.82\u20130.95, depending on the model, and the best model changes from subject to subject (Figure 2). "
@@ -462,11 +462,11 @@ abp = {r[0]: r for r in ablp_rows if r[1].startswith("NeuroTrans")}
 order = [("NeuroTrans-Net (full)", "Full network"), ("w/o STFT+CWT experts", "No STFT/CWT experts"), ("w/o adversarial head", "No adversarial head"),
          ("w/o confidence gate (plain merge)", "No gate (plain merge)"), ("gate without confidence input", "Gate, no confidence input"), ("plain mean of experts", "Plain mean of experts")]
 rows = []
-for k, lab in order:
+for k, lab in order[1:]:
     a = ab[k]
     pr = abp.get(k)
-    rows.append([lab, a[1].replace(" \u00b1 ", "\u00b1"), pr[2] if pr else "n/a", pr[5] if pr else "n/a"])
-table("Ablation controls: mean AUPRC (\u00b1 standard deviation across subjects), difference from the full network, and Holm-corrected p value (seven post-hoc comparisons). n/a = not applicable (reference row).",
+    rows.append([lab, a[1].replace(" \u00b1 ", "\u00b1"), pr[2], pr[5]])
+table("Ablation controls: mean AUPRC (\u00b1 standard deviation across subjects), difference from the full network (AUPRC " + ab["NeuroTrans-Net (full)"][1].replace(" \u00b1 ", "\u00b1") + "), and Holm-corrected p value (seven post-hoc comparisons).",
       ["Variant", "AUPRC", "\u0394 vs full", "Holm p"], rows, [1.2, 0.75, 0.65, 0.6], size=7)
 
 h2("IV.  Earlier results: original repository and pilot")
