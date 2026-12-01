@@ -25,7 +25,7 @@ seizure detection, EEG, CHB-MIT, leave-one-patient-out, evaluation, negative res
 \end{IEEEkeywords}
 
 \section{Introduction}
-Epilepsy is defined by recurrent unprovoked seizures \cite{fisher2014}. Automatic detection on scalp EEG could help clinicians review long recordings \cite{siddiqui2020}, but only if the detector works on patients it was not trained on. When a model sees windows from the same patient in training and testing, it can learn that patient's signal and the scores look better than they are \cite{brookshire2024}. Community guidelines for testing and scoring seizure detectors now exist \cite{beniczky2018,dan2025szcore}.
+Epilepsy is a brain disorder that is clinically diagnosed from, among other criteria, at least two unprovoked seizures more than 24 hours apart \cite{fisher2014}. Automatic seizure detection from EEG has been widely studied \cite{siddiqui2020} and could help clinicians review long recordings, but only if the detector works on patients it was not trained on. When a model sees windows from the same patient in training and testing, it can learn that patient's signal and the scores look better than they are \cite{brookshire2024}. Community guidelines for testing and scoring seizure detectors now exist \cite{beniczky2018,dan2025szcore}.
 
 CHB-MIT contains one person twice (chb01 and chb21, recorded about 1.5 years apart) \cite{guttag2010chbmit}, so a patient-level test must treat them as one subject. In an earlier five-patient pilot, a multi-expert network did not beat simple baselines. Five patients are too few for a significance test, though (the smallest possible exact Wilcoxon $p$ is 0.0625), so we repeated the study on the whole database with an analysis plan frozen in advance.
 
@@ -41,7 +41,7 @@ CHB-MIT contains one person twice (chb01 and chb21, recorded about 1.5 years apa
 \end{figure*}
 
 \section{Related Work}
-Event-based scoring choices, such as the tolerance around a seizure, change reported detection rates \cite{temko2011}. For rare events, precision--recall curves are often preferred to ROC curves \cite{saito2015}, although others argue that ROC-AUC is not distorted by imbalance \cite{richardson2024}; we report both and give the seizure prevalence next to AUPRC. Detection for new patients has also been attempted with domain adaptation and transfer learning \cite{zhang2020transfer,jemal2024,wang2024uda}.
+How seizure events are scored affects the reported performance of a detector \cite{temko2011}. For rare events, precision--recall curves are often preferred to ROC curves \cite{saito2015}, although others argue that ROC-AUC is not distorted by imbalance \cite{richardson2024}; we report both and give the seizure prevalence next to AUPRC. Detection for new patients has also been attempted with transfer learning \cite{zhang2020transfer} and unsupervised domain adaptation \cite{wang2024uda}, and seizure prediction with domain adaptation \cite{jemal2024}.
 
 Every part of the network we study is published: gradient-reversal training to remove patient identity \cite{ganin2016,yang2023,zhang2024bspc} and convolution--transformer encoders \cite{gulati2020}. Ahmad et al.\ \cite{ahmad2026} appear to use confidence-gated fusion of waveform, STFT and CWT inputs. We could only read their title and metadata, not the full text, so we make no novelty claim for the gate or the fusion.
 
