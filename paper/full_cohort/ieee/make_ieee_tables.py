@@ -23,10 +23,11 @@ import glob, json
 import numpy as np
 R = D.parents[1] / "results_full" / "lopo"
 NM = {"rf": "Random forest", "knn": "kNN", "svm": "SVM", "cnn1d": "1-D CNN", "tcn_bigru": "TCN-BiGRU", "setcn_bigru": "SE-TCN-BiGRU",
-      "neurotrans": "NeuroTrans-Net (full)", "abl_no_vision": "\\quad w/o STFT+CWT", "abl_no_adv": "\\quad w/o adversarial head", "abl_no_gate": "\\quad w/o gate"}
+      "neurotrans": "NeuroTrans-Net (full)", "abl_no_vision": "\\quad w/o STFT+CWT", "abl_no_adv": "\\quad w/o adversarial head", "abl_no_gate": "\\quad w/o gate",
+      "abl_gate_noconf": "\\quad gate w/o confidence", "abl_mean_fusion": "\\quad plain mean of experts"}
 L = ["\\begin{tabular}{lcc}", "\\toprule", "Model & Params (M) & Train s/fold \\\\", "\\midrule"]
 for v, n in NM.items():
     fs = [json.load(open(f)) for f in glob.glob(str(R / v / "seed*/*/fold.json"))]
     p = fs[0].get("n_params") or 0
-    L.append(f"{n} & {'--' if not p else f'{p / 1e6:.2f}'} & {np.mean([d['train_seconds'] for d in fs]):.0f} \\\\")
+    L.append(f"{n} & {'n/a' if not p else f'{p / 1e6:.2f}'} & {np.mean([d['train_seconds'] for d in fs]):.0f} \\\\")
 (D / "ieee/tab_ieee_cost.tex").write_text("\n".join(L + ["\\bottomrule", "\\end{tabular}"]) + "\n")
