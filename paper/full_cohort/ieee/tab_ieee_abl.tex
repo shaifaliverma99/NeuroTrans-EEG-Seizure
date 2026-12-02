@@ -1,0 +1,12 @@
+\begin{tabular}{lcccc}
+\toprule
+Variant & AUPRC & $\Delta$ vs full & 95\% CI & Holm $p$ \\
+\midrule
+Full network & $0.376 \pm 0.282$ & \multicolumn{3}{c}{reference} \\
+No STFT/CWT experts & $0.394 \pm 0.289$ & +0.018 & [-0.018, +0.058] & 1.000 \\
+No adversarial head & $\mathbf{0.452 \pm 0.319}$ & +0.076 & [+0.034, +0.122] & 0.015 \\
+Plain merge, no gate & $0.413 \pm 0.315$ & +0.036 & [+0.011, +0.062] & 0.034 \\
+Gate, no confidence input & $0.363 \pm 0.284$ & -0.013 & [-0.060, +0.027] & 1.000 \\
+Plain mean of experts & $0.448 \pm 0.316$ & +0.072 & [+0.031, +0.116] & 0.015 \\
+\bottomrule
+\end{tabular}

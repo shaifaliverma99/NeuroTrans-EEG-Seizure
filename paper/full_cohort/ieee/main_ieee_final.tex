@@ -74,7 +74,7 @@ Five controls alter the network one component at a time: (1) removing the STFT a
 \subsection{Implementation Details}
 The neural models use a learning rate of 0.002, weight decay of 0.01, dropout of 0.3, a batch size of 512 and bf16 mixed precision. Training stops after at most 30 epochs, or sooner if the validation score has not improved for 6 epochs. Each epoch uses every seizure window together with a random subsample of the seizure-free windows. The classical models are trained on at most 40{,}000 windows. All runs used one NVIDIA B200 GPU slice with PyTorch 2.7, scikit-learn 1.6.1, MNE 1.12.1 and the timescoring package. Table~\ref{tab:cost} gives model sizes and training times.
 
-\begin{table}[t]
+\begin{table}[!tb]
 \centering\small\setlength{\tabcolsep}{4pt}
 \caption{Model size and mean training time per fold. The classical models have no fixed weight count, so their main setting is shown. Ablation runs shared the GPU, so small time differences are not meaningful.}\label{tab:cost}
 \input{tab_ieee_cost.tex}
@@ -111,7 +111,7 @@ Table~\ref{tab:main} lists all models. The random forest has the highest mean AU
 \resizebox{\textwidth}{!}{\input{tab_ieee_main_rev.tex}}
 \end{table*}
 
-\begin{table}[t]
+\begin{table}[!tb]
 \centering\scriptsize\setlength{\tabcolsep}{2pt}
 \caption{Paired $\Delta$AUPRC, \nt{} minus comparator ($n=\nsubj$). The CNN is the primary comparison (n/a: no correction needed); the rest are exploratory (Holm).}\label{tab:paired}
 \resizebox{\columnwidth}{!}{\input{../tab_paired.tex}}
@@ -121,12 +121,12 @@ Table~\ref{tab:main} lists all models. The random forest has the highest mean AU
 Subject-level AUPRC runs from about 0.00 up to 0.82--0.95, depending on the model, and the best model changes from subject to subject (Fig.~\ref{fig:pp}). For six subjects (chb06, chb12, chb13, chb14, chb16, chb17) even the best of the seven models stays below 0.10 AUPRC, and for chb06, chb14 and chb16 it stays below 0.01. We did not investigate why these subjects fail. Seizure type, artefacts and electrode montage are plausible causes, and checking them would be the most useful next analysis. Because chance-level AUPRC equals the prevalence, which here lies between 0.07\% and 1.4\%, even a small AUPRC is informative. Prevalence does not explain which subjects fail (Fig.~\ref{fig:prev}). The Spearman correlation between prevalence and AUPRC across \nsubj{} subjects is $\rho=\rhorf$ ($p=\rhoprf$) for the random forest, \rhocnnoned\ ($p=\rhopcnnoned$) for the CNN and \rhoneurotrans\ ($p=\rhopneurotrans$) for \nt, so we find no relation.
 
 \begin{figure*}[t]
-\centering\includegraphics[width=0.82\textwidth]{fig_persubject.pdf}
+\centering\includegraphics[width=0.66\textwidth]{fig_persubject.pdf}
 \caption{Test AUPRC per held-out subject (3 seeds averaged; chb01 and chb21 merged), sorted by the CNN's value. Six subjects stay below 0.10 for every model.}\label{fig:pp}
 \end{figure*}
 
-\begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{fig_prev.pdf}
+\begin{figure}[!tb]
+\centering\includegraphics[width=0.8\columnwidth]{fig_prev.pdf}
 \caption{Subject-level test AUPRC against test prevalence (log axis); dotted line: chance.}\label{fig:prev}
 \end{figure}
 
@@ -134,33 +134,27 @@ Subject-level AUPRC runs from about 0.00 up to 0.82--0.95, depending on the mode
 \subsection{Training-Setup Checks}
 With two validation subjects, the gap between validation and test AUPRC is small for all neural models (Table~\ref{tab:valtest}). \nt{} shows the largest seed-to-seed spread (0.090, against 0.062 for the CNN), so a comparison based on a single seed would be unreliable.
 
-\begin{table}[t]
+\begin{table}[!tb]
 \centering\scriptsize\setlength{\tabcolsep}{2pt}
 \caption{Validation (best epoch) and test AUPRC, and seed-to-seed std of test AUPRC (averaged over folds).}\label{tab:valtest}
 \resizebox{\columnwidth}{!}{\input{../tab_valtest.tex}}
 \end{table}
 
 \subsection{Ablation Study (Exploratory)}
-Removing the STFT/CWT experts changes mean AUPRC by \dauprcablnovision, which cannot be distinguished from zero. Removing the adversarial head raises it by \dauprcablnoadv\ (95\% CI [\postloablnoadvvsneurotrans, \posthiablnoadvvsneurotrans], Holm $p=\posthablnoadvvsneurotrans$, better in \kdauprcablnoadv\ subjects), and replacing the gate with a plain merge raises it by \dauprcablnogate\ (Holm $p=\posthablnogatevsneurotrans$). Removing only the gate's confidence input changes AUPRC by \postdablgatenoconfvsneurotrans, which is no difference, whereas a plain mean of the experts raises it by \postdablmeanfusionvsneurotrans\ (Holm $p=\posthablmeanfusionvsneurotrans$). In this setting the learned gate did not help relative to simple averaging (Tables~\ref{tab:abl} and~\ref{tab:ablpaired}).
+Removing the STFT/CWT experts changes mean AUPRC by \dauprcablnovision, which cannot be distinguished from zero. Removing the adversarial head raises it by \dauprcablnoadv\ (95\% CI [\postloablnoadvvsneurotrans, \posthiablnoadvvsneurotrans], Holm $p=\posthablnoadvvsneurotrans$, better in \kdauprcablnoadv\ subjects), and replacing the gate with a plain merge raises it by \dauprcablnogate\ (Holm $p=\posthablnogatevsneurotrans$). Removing only the gate's confidence input changes AUPRC by \postdablgatenoconfvsneurotrans, which is no difference, whereas a plain mean of the experts raises it by \postdablmeanfusionvsneurotrans\ (Holm $p=\posthablmeanfusionvsneurotrans$). In this setting the learned gate did not help relative to simple averaging (Table~\ref{tab:abl}).
 
-These results are suggestive but should be read with care. We chose the comparisons after seeing the primary result, so they need confirmation on independent data. One possible explanation for the adversarial-head result is that discouraging patient-specific features costs more than it gains when only 23 patients are available, but we did not test this. The best variant (AUPRC \auprcablnoadv) is not significantly better than the CNN or the random forest, and it should not be quoted as the performance of a new model.
+These results are suggestive but should be read with care. We chose the comparisons after seeing the primary result, so they need confirmation on independent data. One possible explanation for the adversarial-head result is that discouraging patient-specific features costs more than it gains when only 23 patients are available, but we did not test this. The best variant (AUPRC \auprcablnoadv) is not significantly better than the CNN or the random forest (Holm $p=1.000$ for both), and it should not be quoted as the performance of a new model.
 
-\begin{table}[t]
+\begin{table}[!tb]
 \centering\small\setlength{\tabcolsep}{3pt}
-\caption{Ablation controls (mean $\pm$ std over subjects).}\label{tab:abl}
-\resizebox{\columnwidth}{!}{\input{../tab_ctrl.tex}}
-\end{table}
-
-\begin{table}[t]
-\centering\scriptsize\setlength{\tabcolsep}{2pt}
-\caption{Exploratory paired $\Delta$AUPRC for the ablations (variant minus comparator; Holm over seven rows; post hoc).}\label{tab:ablpaired}
-\resizebox{\columnwidth}{!}{\input{../tab_abl_paired.tex}}
+\caption{Ablation controls: mean AUPRC $\pm$ std over subjects, difference from the full network with its 95\% bootstrap CI, and Holm $p$ over seven post hoc comparisons.}\label{tab:abl}
+\resizebox{\columnwidth}{!}{\input{tab_ieee_abl.tex}}
 \end{table}
 
 \subsection{Earlier Results: Original Repository and Pilot}
 This study grew out of a five-patient pipeline (chb01, 02, 03, 05, 08) that used patient-level \texttt{GroupKFold}. On unseen patients it reached a ROC-AUC of about 0.865, but its average precision was only 0.186 (random baseline 0.027) and its recall at a 0.5 threshold was about 28\% (0--60\% across folds). The 84.5\% patient-specific recall reported in that repository is inflated by leakage, as its own README notes. We then ran the same five patients through the seven models of this paper, using one validation patient (Table~\ref{tab:pilot}). In the pilot the 1-D CNN had the highest AUPRC, whereas on 23 subjects the random forest does. Pilot AUROC is higher than full-cohort AUROC for most models (TCN--BiGRU is the exception), and the pilot AUPRC of TCN--BiGRU (0.092) is far below its full-cohort value, so a ranking from five patients is unstable. Average precision cannot be compared with the repository's figure because the prevalences differ (0.027 against about 0.0043).
 
-\begin{table}[t]
+\begin{table}[!tb]
 \centering\small\setlength{\tabcolsep}{3pt}
 \caption{Pilot (five patients, one validation patient) and full cohort, mean over patients.}\label{tab:pilot}
 \input{../tab_pilot_vs_full.tex}
