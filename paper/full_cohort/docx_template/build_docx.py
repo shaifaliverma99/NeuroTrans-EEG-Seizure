@@ -234,7 +234,7 @@ ABSTRACT = ("Abstract - A seizure detector is useful only if it works on patient
             "trained seven detectors with three random seeds each, and tested every model on one unseen patient at a time. The multi-expert network did not outperform the CNN. "
             "A random forest obtained the highest mean score, but not by a significant margin. The best model changed from one patient to the next, and patients differed from each other more than models did. "
             "In exploratory ablations, removing the adversarial head or the learned gate raised the scores, and replacing the gate with a plain average of the experts performed about as well. "
-            "We propose no new model and make no claim to the best published results. All numbers are given in the Results section.")
+            "We propose no new model and make no claim to the best published results.")
 set_text(abs_p, ABSTRACT)
 set_text(idx_p, "Index Terms - Electroencephalography, leave-one-patient-out evaluation, pre-specified analysis, seizure detection")
 print("abstract words:", len(ABSTRACT.split()) - 2)
@@ -385,11 +385,6 @@ body_p("Epilepsy causes recurrent seizures, and finding them by reading hours of
 body_p("Our data come from CHB-MIT {c:guttag2010chbmit}, a public EEG database of children with epilepsy that was first described by Shoeb {c:shoeb2009}. The database lists one person twice (chb01 and chb21, recorded about 1.5 years apart), "
        "and we treat the two folders as a single subject. Before this work we ran a small pilot on five patients, in which a multi-expert network failed to beat simple baselines. "
        "Five patients are too few for a meaningful statistical test: the smallest possible exact Wilcoxon p value is 0.0625. We therefore repeated the study on the whole database and fixed the analysis plan before running it.")
-body_p("**What is missing.** Published CHB-MIT studies differ in the patients they include, their scoring rules and their thresholds, which makes their results hard to compare. One study counts chb01 and chb21 as two people {c:ali2024}; another works on single-channel segments of one seizure type {c:chung2026}. Few report confidence intervals across patients. "
-       "Models that fuse several EEG representations through a gate {c:ahmad2026} are also seldom compared with simple baselines under a single protocol. "
-       "The closest method we found {c:ahmad2026} does avoid data leakage, but it is tested on a cleaned set of windows with equal numbers of seizure and non-seizure examples. "
-       "Such a test cannot show how many false alarms the detector would raise in practice, where seizures are rare. Among the papers we could read, none fixed its main comparison in advance and tested a multi-expert network on every CHB-MIT patient "
-       "while keeping all seizure-free hours and using patient-level statistics. Our literature search was not systematic, so this describes only what we found; it does not show that no such study exists.")
 body_p("**What we did.** We left out one patient at a time, trained seven detectors on the rest, and compared the multi-expert network with a one-dimensional convolutional neural network (CNN) using the rule we wrote down in advance. "
        "We then removed parts of the network one by one to see which ones matter, and checked how much the results depend on the patient, the random seed and the scoring method. "
        "Our contributions are the following:")
@@ -403,7 +398,15 @@ body_p("The way seizure events are scored changes how good a detector appears {c
 body_p("None of the components of our network is new. Gradient reversal {c:ganin2016} removes patient identity from learned features and has been applied to patient-independent seizure detection {c:yang2023}; another study uses a patient-adversarial network {c:zhang2024bspc}. Conformer encoders {c:gulati2020} were developed for speech recognition.")
 body_p("The closest method we know of is that of Ahmad et al. {c:ahmad2026}: pretrained CNN experts process the waveform, short-time Fourier transform (STFT) images and continuous wavelet transform (CWT) images, a small network fuses their outputs, and a confidence rule is applied. They evaluate on a cleaned set of 2,598 windows, half seizure and half non-seizure, and report window-level scores only. We make no novelty claim for confidence-gated fusion. Ali et al. {c:ali2024} use subject-wise leave-one-out evaluation with a random forest on CHB-MIT; we read that paper in full, and it is another close protocol.")
 
-h1("Methodology")
+h1("Research Gap and Motivation")
+body_p("Published CHB-MIT studies differ in the patients they include, their scoring rules and their thresholds, which makes their results hard to compare. One study counts chb01 and chb21 as two people {c:ali2024}; another works on single-channel segments of one seizure type {c:chung2026}. Few report confidence intervals across patients. "
+       "Models that fuse several EEG representations through a gate {c:ahmad2026} are also seldom compared with simple baselines under a single protocol. "
+       "The closest method we found {c:ahmad2026} does avoid data leakage, but it is tested on a cleaned set of windows with equal numbers of seizure and non-seizure examples. "
+       "Such a test cannot show how many false alarms the detector would raise in practice, where seizures are rare. Among the papers we could read, none fixed its main comparison in advance and tested a multi-expert network on every CHB-MIT patient "
+       "while keeping all seizure-free hours and using patient-level statistics. Our literature search was not systematic, so this describes only what we found; it does not show that no such study exists.")
+body_p("This gap motivates the study. We ask whether a multi-expert network detects seizures more reliably than a plain 1-D CNN on unseen patients, and which of its components matter if it does or does not.")
+
+h1("Proposed Methodology")
 body_p("Figure 1 gives an overview of the method. We asked one question, whether a multi-expert network detects seizures better in new patients than a simple CNN, and we built the whole pipeline around testing it fairly. "
        "The pipeline has five steps:")
 figure(HERE / "fig_flow_col.png", 3.2,
@@ -412,8 +415,8 @@ figure(HERE / "fig_flow_col.png", 3.2,
 for item in ["Prepare the data. Check every recording, keep the 18 shared channels, filter and normalise the signals, and cut them into labelled 4-s windows (Sections I and II).",
              "Hold out one patient at a time. The held-out patient is used only for testing, two other patients are used only for validation, and everyone else is used for training (Section III).",
              "Train the detectors. Train seven models, including the multi-expert network and five ablated versions of it, each with three random seeds (Section IV).",
-             "Score the decisions. Turn the probabilities into alarms and count detected seizures and false alarms with two scoring systems (Section V).",
-             "Compare the models. Use subject-level statistics and a decision rule that was fixed before any result existed (Section VI)."]:
+             "Score the decisions. Turn the probabilities into alarms and count detected seizures and false alarms with two scoring systems (Experimental Setup, Section II).",
+             "Compare the models. Use subject-level statistics and a decision rule that was fixed before any result existed (Experimental Setup, Section III)."]:
     para("NumberedList", item)
 h2("I.  Data")
 body_p("We use CHB-MIT v1.0.0 {c:guttag2010chbmit}, which has 24 case folders and 686 EDF files. We checked every file against the official SHA-256 sums. chb01 and chb21 are the same person, so there are {m:nsubj} subjects, and all statistics treat the subject as the unit. We processed 673 files. Ten chb24 files are not listed in that case's summary, and three chb12 files were skipped because their channel names differ. Those chb12 files hold 13 of the 198 seizures, so {m:nseiz} seizures are evaluated. The data are public and de-identified, we collected no new patient data, and this is not a clinical validation.")
@@ -424,7 +427,11 @@ body_p("For each of the 24 test folders, two other subjects (chosen separately f
 h2("IV.  Models")
 body_p("The classical models use hand-crafted features (band power, line length, Hjorth parameters, entropy and synchrony). They are a random forest {c:breiman2001}, a kNN classifier and a support vector machine (SVM) with an RBF kernel {c:cortes1995}. The neural baselines are a compact 1-D CNN ({m:nparamscnn} M parameters) in the style of EEGNet {c:lawhern2018}, a temporal convolutional network {c:lea2017} combined with a bidirectional gated recurrent unit {c:cho2014} (TCN-BiGRU), and a version of it with squeeze-and-excitation blocks {c:hu2018}. They are trained with focal loss {c:lin2017}.")
 body_p("The multi-expert network ({m:nparamsnt} M parameters) combines published ideas: a temporal expert with a Conformer, an STFT expert, a CWT expert {c:torrence1998} and a feature expert. A soft gate weights the experts using their confidence, and a gradient-reversal head discourages patient-specific features. Five controls change the network one part at a time: one removes the STFT and CWT experts, one removes the adversarial head, one replaces the gate by a plain merge, one removes the gate's confidence input, and one replaces the gate by a plain mean of the experts. The last two were added after the main run and use the same protocol.")
-h2("V.  Scoring")
+h1("Experimental Setup")
+h2("I.  Implementation details")
+body_p("The neural models use a learning rate of 0.002, weight decay 0.01, dropout 0.3, batch size 512 and bf16 mixed precision. Training stops after at most 30 epochs, or earlier if the validation score does not improve for 6 epochs. Each epoch uses all seizure windows and a random subsample of the seizure-free windows. The classical models use at most 40,000 training windows. All runs used one NVIDIA B200 GPU slice with PyTorch 2.7, scikit-learn 1.6.1, MNE 1.12.1 and the timescoring package. A fixed random seed (0, 1 or 2) controls every run, and the settings are stored with each fold result.")
+
+h2("II.  Scoring and evaluation measures")
 body_p("Probabilities are smoothed over 3 windows, and an alarm requires 2 consecutive positive windows. The threshold is the value that maximises the F1 score on the validation subjects. "
        "In our own event scoring, a seizure counts as detected if an alarm falls within 10 s of its start or end; alarms closer than 30 s are merged, and false alarms are counted per hour of recording. "
        "We also re-score the same decisions with SzCORE {c:dan2025szcore}, which counts false positives per day. Precision is undefined when a fold predicts no positive window ({m:nprecnan} of {m:nfoldsmodels} results); "
@@ -432,7 +439,7 @@ body_p("Probabilities are smoothed over 3 windows, and an alarm requires 2 conse
 eq([("Event sensitivity = detected / annotated seizures", None)])
 eq([("FA/h = false alarms / hours recorded", None)])
 body_p("A random detector scores an AUPRC equal to the seizure prevalence, which is the number of seizure windows divided by all windows.")
-h2("VI.  Statistical analysis")
+h2("III.  Statistical analysis")
 body_p("The primary comparison is the multi-expert network against the 1-D CNN. For each subject s, we take the difference in AUPRC, averaged over the three seeds, as in (3), and then its mean over the N = 23 subjects, as in (4):")
 eq([("\u0394", None), ("s", "sub"), (" = AUPRC", None), ("network", "sub"), ("(s) \u2212 AUPRC", None), ("CNN", "sub"), ("(s)", None)])
 eq([("\u0394AUPRC = (1/N) \u03a3", None), ("s", "sub"), (" \u0394", None), ("s", "sub")])
@@ -440,10 +447,7 @@ body_p("We test this with a two-sided Wilcoxon signed-rank test {c:wilcoxon1945}
        "The plan was committed to the project\u2019s git repository (commit 4783a0f, 27 Nov 2026) before the first full-cohort fold was trained. This is a timestamp within our own repository, not an external registry. "
        "Four later additions are listed in the plan\u2019s deviations section: handling of undefined precision, the post hoc ablation comparisons, the files skipped by the pipeline, and the two extra ablation controls.")
 
-h2("VII.  Implementation")
-body_p("The neural models use a learning rate of 0.002, weight decay 0.01, dropout 0.3, batch size 512 and bf16 mixed precision. Training stops after at most 30 epochs, or earlier if the validation score does not improve for 6 epochs. Each epoch uses all seizure windows and a random subsample of the seizure-free windows. The classical models use at most 40,000 training windows. All runs used one NVIDIA B200 GPU slice with PyTorch 2.7, scikit-learn 1.6.1, MNE 1.12.1 and the timescoring package. A fixed random seed (0, 1 or 2) controls every run, and the settings are stored with each fold result.")
-
-h1("Results")
+h1("Results and Discussion")
 h2("I.  Main comparison")
 body_p("The mean difference in AUPRC between the multi-expert network and the CNN is {m:primdiff} (95% CI [{m:primlo}, {m:primhi}], p = {m:primp}), and the network is better in {m:primk} subjects. "
        "Under the frozen rule, the network {m:verdict}. The interval allows a loss of 0.09 or a gain of 0.06, so the data show neither equivalence nor a difference.")
@@ -496,14 +500,13 @@ body_p("In the pilot the 1-D CNN had the highest AUPRC, whereas on 23 subjects t
        "The pilot AUROC is higher, and the pilot AUPRC of TCN-BiGRU (0.092) is far below its full-cohort value, so a ranking based on five patients is unstable. "
        "Average precision cannot be compared with the repository, because the prevalences differ (0.027 against about 0.0043).")
 
-h1("Discussion and Limitations")
-h2("I.  What the results show")
+h2("V.  What the results show")
 body_p("When tested on new patients across all of CHB-MIT, no model reaches an AUPRC at which the false alarms would be acceptable. Patients differ from each other more than models do, and the more complex multi-expert network "
        "did not beat a 1-D CNN or a random forest on hand-crafted features. The primary test is inconclusive, not negative: its interval is too wide to rule out a modest effect in either direction. "
        "When seizures are this rare, a headline AUROC (here {m:aurocneurotrans}\u2013{m:aurocrf}) makes a detector look more useful than it is {c:saito2015}. "
        "The ablations point the same way: two components that are supposed to help with new patients lowered AUPRC, and a plain mean of the experts matched the best variant. "
        "One possible reason is that an adversarial head with about 20 training domains and few seizures per domain adds a hard side task. We did not test this, so it is only a hypothesis.")
-h2("II.  Comparison with published work")
+h2("VI.  Comparison with published work")
 body_p("Ahmad et al. {c:ahmad2026} report, for their gated variants under leave-one-patient-out, balanced accuracies of 96.1\u201397.3% (mean over iterations, depending on the CNN backbone). "
        "Our window-level balanced accuracy is {m:balaccrange}. These numbers cannot be compared. Their test windows come from a dataset that was artefact-filtered, ambiguity-filtered and balanced to 50% seizure windows, "
        "whereas ours keep all seizure-free hours at a mean prevalence of {m:prev}. We cannot say how much of the difference comes from the test-set construction, the cleaning or the models. Answering that would require running their pipeline under our protocol. "
@@ -513,15 +516,13 @@ body_p("Ali et al. {c:ali2024} report a sensitivity of 75.34% (SD 32.86) and 4.7
        "chb21 therefore stays in training when chb01 is tested. Chung et al. {c:chung2026} report a sensitivity of 80.1\u2013100% and 0.64\u20131.13 false alarms per hour for single-channel focal-onset segments; we could read only the abstract. "
        "Our event sensitivity is {m:evsensknn}\u2013{m:evsenssetcnbigru} at {m:fahtcnbigru}\u2013{m:fahsvm} false alarms per hour. These results are not directly comparable, because the subsets, scoring rules, thresholds and tasks differ. "
        "In particular, the shared chb01/chb21 identity in the leave-one-out of Ali et al. can leak patient information, which our protocol prevents. They also use a random forest, which fits our finding that a classical model is competitive.")
-h2("III.  Limitations")
-body_p("We did not tune any model, so any of them could be under- or over-regularised. Thirteen chb12 seizures are not evaluated, and the training sets are subsampled, so the probabilities are not calibrated. The thresholds come from two validation subjects, and a validation subject in one fold is a test subject in another, so tuning across folds is slightly optimistic. CHB-MIT is a single-centre children's database with 23 subjects, so the results may not carry over to adults or other setups. With 23 subjects the tests cannot detect small effects, three seeds are few, and we chose the ablation comparisons after seeing the data. We did not investigate the six subjects with near-zero AUPRC. We read two of the cited studies (Chung et al. and Yang et al.) only as abstracts, so we use them only for what the abstracts state.")
-h2("IV.  Future work")
-body_p("Future work should tune each model using validation subjects only, test a smaller network, investigate the six failing subjects, and use an external dataset and clinician-defined false-alarm limits.")
-
-h1("Conclusion")
+h1("Conclusion and Future Work")
 body_p("We tested seven detectors on all 23 CHB-MIT subjects with an analysis plan fixed beforehand. The multi-expert network showed no demonstrated gain over a 1-D CNN (mean AUPRC difference {m:primdiff}, 95% CI [{m:primlo}, {m:primhi}]). "
        "Exploratory ablations suggest that its adversarial head and learned gate lower AUPRC. Precision and false-alarm rates are still far from what clinical use needs, and patients differ more than models do. "
        "We claim neither a new architecture nor better generalisation. Anyone claiming that deep or multi-branch models generalise better should compare against a tuned feature-based baseline under the same protocol.")
+
+body_p("We did not tune any model, so any of them could be under- or over-regularised. Thirteen chb12 seizures are not evaluated, and the training sets are subsampled, so the probabilities are not calibrated. The thresholds come from two validation subjects, and a validation subject in one fold is a test subject in another, so tuning across folds is slightly optimistic. CHB-MIT is a single-centre children's database with 23 subjects, so the results may not carry over to adults or other setups. With 23 subjects the tests cannot detect small effects, three seeds are few, and we chose the ablation comparisons after seeing the data. We did not investigate the six subjects with near-zero AUPRC. We read two of the cited studies (Chung et al. and Yang et al.) only as abstracts, so we use them only for what the abstracts state.")
+body_p("Future work should tune each model using validation subjects only, test a smaller network, investigate the six failing subjects, and use an external dataset and clinician-defined false-alarm limits.")
 
 h1("References")
 REF_ANCHOR = len(list(body.iterchildren()))  # references are appended after all citations are known
