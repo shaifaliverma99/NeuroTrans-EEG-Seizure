@@ -199,7 +199,7 @@ tbl = doc.tables[0]
 title_p = tbl.rows[0].cells[0].paragraphs[0]
 for r in list(title_p.runs):
     r._r.getparent().remove(r._r)
-title_p.add_run("Evaluating a Multi-Expert Seizure Detector on Unseen Patients: A Pre-Registered Study on CHB-MIT")
+title_p.add_run("Evaluating a Multi-Expert Seizure Detector on Unseen Patients: A Pre-Specified Study on CHB-MIT")
 authors = [("Shaifali Verma", "shaifaliverma1052@gmail.com"),
            ("Prof. (Dr.) Shailendra Narayan Singh", "shailendranarayansingh.cse@geu.ac.in"),
            ("Dr. Deepak Asrani", "deepakasrani.cse@geu.ac.in")]
@@ -228,16 +228,15 @@ def set_text(p, text):
             p._p.remove(r)
     p.add_run(text)
 
-ABSTRACT = ("Abstract - A seizure detector is only useful if it works on patients it has not seen before. We tested whether a more complex neural "
-            "network, built from several expert parts, detects seizures better than a simple one-dimensional convolutional neural network. We fixed "
-            "this question, and the rule for judging it, before running any experiment. We used the CHB-MIT electroencephalography database, which "
-            "has 24 case folders from 23 different people. We trained seven detectors, each with three random seeds, and tested every one on a patient "
-            "it had never seen, one patient at a time. The complex network was not better than the simple network. A random forest had the highest "
-            "average score, but not by a significant margin. Which model did best changed from patient to patient, and patients differed from each "
-            "other more than models did. In extra tests, removing two parts of the complex network, the adversarial head and the learned gate, "
-            "improved the scores. We do not propose a new model and do not claim the best results.")
+ABSTRACT = ("Abstract - A seizure detector is useful only if it works on patients who were absent from its training data. We asked whether a multi-expert neural network, "
+            "which combines several EEG representations through a learned gate, detects seizures more reliably than a plain 1-D CNN on such patients. "
+            "The question and the rule for judging it were written down before any experiment was run. We used the CHB-MIT database (24 case folders, 23 individuals), "
+            "trained seven detectors with three random seeds each, and tested every model on one unseen patient at a time. The multi-expert network did not outperform the CNN. "
+            "A random forest obtained the highest mean score, but not by a significant margin. The best model changed from one patient to the next, and patients differed from each other more than models did. "
+            "In exploratory ablations, removing the adversarial head or the learned gate raised the scores, and replacing the gate with a plain average of the experts performed about as well. "
+            "We propose no new model and make no claim to the best published results. All numbers are given in the Results section.")
 set_text(abs_p, ABSTRACT)
-set_text(idx_p, "Index Terms - Electroencephalography, leave-one-patient-out evaluation, pre-registration, seizure detection")
+set_text(idx_p, "Index Terms - Electroencephalography, leave-one-patient-out evaluation, pre-specified analysis, seizure detection")
 print("abstract words:", len(ABSTRACT.split()) - 2)
 
 # --- remove template body text after index terms (keep final sectPr)
@@ -379,39 +378,36 @@ SZ = [float(r[6].split("\u00b1")[0]) for r in main_rows]
 M["szlo"], M["szhi"] = f"{min(SZ):.1f}", f"{max(SZ):.1f}"
 # ----------------------------------------------------------------------------- content
 h1("Introduction")
-body_p("Epilepsy is a brain disorder that causes repeated seizures. "
-       "Reading many hours of electroencephalography (EEG) recordings to find seizures takes a long time, so automatic seizure detection is an active research topic. "
-       "But a detector only helps if it also works on new patients. A common mistake is to put recordings from the same patient into both training and testing. "
-       "The model then learns to recognise the patient instead of the seizure, and the scores look better than they really are {c:brookshire2024}. "
-       "There are now guidelines for testing and scoring seizure detectors properly {c:beniczky2018}, and an open framework for scoring seizure events {c:dan2025szcore}.")
-body_p("We use CHB-MIT {c:guttag2010chbmit}, a public EEG database of children with epilepsy. It was first described by Shoeb {c:shoeb2009}. It lists one person twice (chb01 and chb21, recorded about 1.5 years apart), "
-       "so we treat them as one subject. We first ran a small pilot with five patients, where a multi-expert network did not beat simple baselines. "
-       "Five patients are too few for a proper statistical test, though (the smallest possible exact Wilcoxon p value is 0.0625). "
-       "So we repeated the study on the whole database, and we fixed the analysis plan before we started.")
-body_p("**What is missing.** Other studies on CHB-MIT often use different patients, scoring rules and thresholds, so their results are hard to compare. For example, one study counts chb01 and chb21 as two people {c:ali2024}, and another uses single-channel segments of one seizure type {c:chung2026}. Few of them report confidence intervals across patients. "
-       "Models that combine several kinds of EEG input with a gate {c:ahmad2026} are also rarely compared with simple baselines under one fair protocol. "
-       "The closest method we found {c:ahmad2026} avoids data leakage, but it tests on a cleaned set of windows with equal numbers of seizure and non-seizure examples. "
-       "That cannot show how many false alarms a detector gives in real use, where seizures are rare. Among the papers we could read, we found none that fixed its main comparison in advance and tested a multi-expert network on every CHB-MIT patient "
-       "while keeping all seizure-free hours and using patient-level statistics. Our search was not systematic, so this only describes what we found. It does not prove that no such study exists.")
+body_p("Epilepsy causes recurrent seizures, and finding them by reading hours of electroencephalography (EEG) is slow work. Automatic detection is therefore an active research area. "
+       "A detector is of practical use only if it also works on patients it has not seen. One common error is to let recordings from the same patient appear in both the training and the test set. "
+       "The model can then learn to recognise the patient rather than the seizure, and the reported scores overstate real performance {c:brookshire2024}. "
+       "Guidelines for testing and scoring seizure detectors now exist {c:beniczky2018}, as does an open framework for scoring seizure events {c:dan2025szcore}.")
+body_p("Our data come from CHB-MIT {c:guttag2010chbmit}, a public EEG database of children with epilepsy that was first described by Shoeb {c:shoeb2009}. The database lists one person twice (chb01 and chb21, recorded about 1.5 years apart), "
+       "and we treat the two folders as a single subject. Before this work we ran a small pilot on five patients, in which a multi-expert network failed to beat simple baselines. "
+       "Five patients are too few for a meaningful statistical test: the smallest possible exact Wilcoxon p value is 0.0625. We therefore repeated the study on the whole database and fixed the analysis plan before running it.")
+body_p("**What is missing.** Published CHB-MIT studies differ in the patients they include, their scoring rules and their thresholds, which makes their results hard to compare. One study counts chb01 and chb21 as two people {c:ali2024}; another works on single-channel segments of one seizure type {c:chung2026}. Few report confidence intervals across patients. "
+       "Models that fuse several EEG representations through a gate {c:ahmad2026} are also seldom compared with simple baselines under a single protocol. "
+       "The closest method we found {c:ahmad2026} does avoid data leakage, but it is tested on a cleaned set of windows with equal numbers of seizure and non-seizure examples. "
+       "Such a test cannot show how many false alarms the detector would raise in practice, where seizures are rare. Among the papers we could read, none fixed its main comparison in advance and tested a multi-expert network on every CHB-MIT patient "
+       "while keeping all seizure-free hours and using patient-level statistics. Our literature search was not systematic, so this describes only what we found; it does not show that no such study exists.")
 body_p("**What we did.** We left out one patient at a time, trained seven detectors on the rest, and compared the multi-expert network with a one-dimensional convolutional neural network (CNN) using the rule we wrote down in advance. "
-       "Then we removed parts of the network one by one to see which ones matter, and we checked how much the results depend on the patient, the random seed and the scoring method. "
-       "Our main contributions are the following:")
-bullets(["A reproducible test protocol for all of CHB-MIT, in which no patient appears in both training and testing, scored in two ways.",
-         "A main comparison that was fixed in advance and is reported whichever way it came out, with confidence intervals across patients.",
-         "Seven models and five ablation controls, which show that patients differ more than models do.",
-         "Open code and results for every fold, so every table can be regenerated."])
-body_p("We do not claim a new architecture. Every part of the network is already published, and a closely related method that combines waveform, short-time Fourier transform (STFT) and continuous wavelet transform (CWT) experts "
-       "with a confidence gate exists {c:ahmad2026}. We also do not claim that the detector is ready for clinical use, or that it beats other published work.")
+       "We then removed parts of the network one by one to see which ones matter, and checked how much the results depend on the patient, the random seed and the scoring method. "
+       "Our contributions are the following:")
+bullets(["A reproducible protocol for the whole of CHB-MIT in which no patient contributes to both training and testing.",
+         "A primary comparison that was specified in advance and is reported whichever way it came out.",
+         "Seven models and five ablation controls, which together show that variation between patients exceeds variation between models.",
+         "Code and per-fold results, available at https://github.com/shaifaliverma99/NeuroTrans-EEG-Seizure."])
+body_p("We do not claim a new architecture. Every component is already published, and a closely related confidence-gated method exists {c:ahmad2026}. We also do not claim clinical readiness or better results than other published work.")
 h1("Related Work")
-body_p("**Evaluation of seizure detectors.** How seizure events are scored changes how good a detector looks {c:temko2011}. For rare events, precision–recall curves are often preferred to ROC curves {c:saito2015}, but others argue that the area under the ROC curve is not distorted by rare events {c:richardson2024}. We report both, and we show the seizure prevalence next to the area under the precision–recall curve (AUPRC).")
-body_p("**Detection in new patients.** Other work tries to help detectors on new patients with transfer learning {c:zhang2020transfer} and with unsupervised domain adaptation {c:wang2024uda}. Every part of our network already exists in the literature. Gradient reversal {c:ganin2016} removes patient identity from learned features, and it has been used for patient-independent seizure detection {c:yang2023}. Another study uses a patient-adversarial network {c:zhang2024bspc}. Conformer encoders {c:gulati2020} come from speech recognition.")
-body_p("**Closest work.** The closest method we found is by Ahmad et al. {c:ahmad2026}. They use pretrained CNN experts on waveform, STFT and CWT images, a small neural network that fuses their outputs, and a confidence rule. They test on a cleaned set of 2,598 windows with equal numbers of seizure and non-seizure windows, and they report window-level scores only. We make no novelty claim for confidence-gated fusion. Ali et al. {c:ali2024} use subject-wise leave-one-out evaluation with a random forest on CHB-MIT; we read that paper in full, and it is another close protocol.")
+body_p("The way seizure events are scored changes how good a detector appears {c:temko2011}. For rare events, precision\u2013recall curves are often preferred to ROC curves {c:saito2015}, although others argue that the area under the ROC curve is not distorted by class imbalance {c:richardson2024}. We report both and show seizure prevalence next to the area under the precision\u2013recall curve (AUPRC). Other work addresses new patients through transfer learning {c:zhang2020transfer} and unsupervised domain adaptation {c:wang2024uda}.")
+body_p("None of the components of our network is new. Gradient reversal {c:ganin2016} removes patient identity from learned features and has been applied to patient-independent seizure detection {c:yang2023}; another study uses a patient-adversarial network {c:zhang2024bspc}. Conformer encoders {c:gulati2020} were developed for speech recognition.")
+body_p("The closest method we know of is that of Ahmad et al. {c:ahmad2026}: pretrained CNN experts process the waveform, short-time Fourier transform (STFT) images and continuous wavelet transform (CWT) images, a small network fuses their outputs, and a confidence rule is applied. They evaluate on a cleaned set of 2,598 windows, half seizure and half non-seizure, and report window-level scores only. We make no novelty claim for confidence-gated fusion. Ali et al. {c:ali2024} use subject-wise leave-one-out evaluation with a random forest on CHB-MIT; we read that paper in full, and it is another close protocol.")
 
 h1("Methodology")
 body_p("Figure 1 gives an overview of the method. We asked one question, whether a multi-expert network detects seizures better in new patients than a simple CNN, and we built the whole pipeline around testing it fairly. "
        "The pipeline has five steps:")
 figure(HERE / "fig_flow_col.png", 3.2,
-       "Study flow. Early stopping and the decision threshold use the two validation patients only; the test patient is used once. Thick boxes mark the protocol and the pre-registered statistics.")
+       "Study flow. Early stopping and the decision threshold use the two validation patients only; the test patient is used once. Thick boxes mark the protocol and the pre-specified statistics.")
 
 for item in ["Prepare the data. Check every recording, keep the 18 shared channels, filter and normalise the signals, and cut them into labelled 4-s windows (Sections I and II).",
              "Hold out one patient at a time. The held-out patient is used only for testing, two other patients are used only for validation, and everyone else is used for training (Section III).",
@@ -437,11 +433,12 @@ eq([("Event sensitivity = detected / annotated seizures", None)])
 eq([("FA/h = false alarms / hours recorded", None)])
 body_p("A random detector scores an AUPRC equal to the seizure prevalence, which is the number of seizure windows divided by all windows.")
 h2("VI.  Statistical analysis")
-body_p("The pre-registered main comparison is the multi-expert network against the 1-D CNN. For each subject s, we take the difference in AUPRC, averaged over the three seeds, as in (3), and then its mean over the N = 23 subjects, as in (4):")
+body_p("The primary comparison is the multi-expert network against the 1-D CNN. For each subject s, we take the difference in AUPRC, averaged over the three seeds, as in (3), and then its mean over the N = 23 subjects, as in (4):")
 eq([("\u0394", None), ("s", "sub"), (" = AUPRC", None), ("network", "sub"), ("(s) \u2212 AUPRC", None), ("CNN", "sub"), ("(s)", None)])
 eq([("\u0394AUPRC = (1/N) \u03a3", None), ("s", "sub"), (" \u0394", None), ("s", "sub")])
 body_p("We test this with a two-sided Wilcoxon signed-rank test {c:wilcoxon1945} and a 95% bootstrap interval (10,000 resamples of subjects). We count the network as an improvement only if the interval excludes zero in its favour and p < 0.05. All other comparisons are exploratory and use Holm correction. "
-       "The plan was committed to the repository before the first fold was trained.")
+       "The plan was committed to the project\u2019s git repository (commit 4783a0f, 27 Nov 2026) before the first full-cohort fold was trained. This is a timestamp within our own repository, not an external registry. "
+       "Four later additions are listed in the plan\u2019s deviations section: handling of undefined precision, the post hoc ablation comparisons, the files skipped by the pipeline, and the two extra ablation controls.")
 
 h2("VII.  Implementation")
 body_p("The neural models use a learning rate of 0.002, weight decay 0.01, dropout 0.3, batch size 512 and bf16 mixed precision. Training stops after at most 30 epochs, or earlier if the validation score does not improve for 6 epochs. Each epoch uses all seizure windows and a random subsample of the seizure-free windows. The classical models use at most 40,000 training windows. All runs used one NVIDIA B200 GPU slice with PyTorch 2.7, scikit-learn 1.6.1, MNE 1.12.1 and the timescoring package. A fixed random seed (0, 1 or 2) controls every run, and the settings are stored with each fold result.")
@@ -456,7 +453,7 @@ body_p("Table 1 lists the main results. The random forest has the highest mean A
 table("Main results, mean \u00b1 standard deviation across 23 subjects. FA/h = false alarms per hour.",
       ["Model", "AUROC", "AUPRC", "Event sens.", "FA/h"],
       [[short(r[0])] + [r[i].replace(" \u00b1 ", "\u00b1") for i in (1, 2, 3, 4)] for r in main_rows], [0.92, 0.56, 0.56, 0.56, 0.6], size=7)
-table("Paired AUPRC difference, network minus comparator (p = Wilcoxon p value). The CNN is the pre-registered test (n/a: no correction); the rest are exploratory.",
+table("Paired AUPRC difference, network minus comparator (p = Wilcoxon p value). The CNN is the primary comparison (n/a: no correction); the rest are exploratory.",
       ["Comparator", "\u0394 AUPRC", "95% CI", "p", "Holm p"],
       [[r[0], r[1], r[2], r[3], r[4]] for r in paired_rows], [0.98, 0.48, 0.85, 0.4, 0.49], size=7)
 
@@ -502,7 +499,7 @@ body_p("In the pilot the 1-D CNN had the highest AUPRC, whereas on 23 subjects t
 h1("Discussion and Limitations")
 h2("I.  What the results show")
 body_p("When tested on new patients across all of CHB-MIT, no model reaches an AUPRC at which the false alarms would be acceptable. Patients differ from each other more than models do, and the more complex multi-expert network "
-       "did not beat a 1-D CNN or a random forest on hand-crafted features. The pre-registered test is inconclusive, not negative: its interval is too wide to rule out a modest effect in either direction. "
+       "did not beat a 1-D CNN or a random forest on hand-crafted features. The primary test is inconclusive, not negative: its interval is too wide to rule out a modest effect in either direction. "
        "When seizures are this rare, a headline AUROC (here {m:aurocneurotrans}\u2013{m:aurocrf}) makes a detector look more useful than it is {c:saito2015}. "
        "The ablations point the same way: two components that are supposed to help with new patients lowered AUPRC, and a plain mean of the experts matched the best variant. "
        "One possible reason is that an adversarial head with about 20 training domains and few seizures per domain adds a hard side task. We did not test this, so it is only a hypothesis.")
@@ -550,7 +547,7 @@ xml = etree.tostring(doc.element).decode()
 for rid, rel in list(doc.part.rels.items()):
     if rel.reltype.endswith("/image") and f'"{rid}"' not in xml:
         del doc.part.rels[rid]
-doc.core_properties.title = "Evaluating a Multi-Expert Seizure Detector on Unseen Patients: A Pre-Registered Study on CHB-MIT"
+doc.core_properties.title = "Evaluating a Multi-Expert Seizure Detector on Unseen Patients: A Pre-Specified Study on CHB-MIT"
 doc.core_properties.author = "Shaifali Verma; Shailendra Narayan Singh; Deepak Asrani"
 doc.core_properties.comments = ""
 doc.save(str(OUT))
