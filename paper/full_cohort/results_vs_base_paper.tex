@@ -1,0 +1,158 @@
+% Results report with comparison to the base paper (Ahmad et al. 2026) and other published CHB-MIT results.
+% Our numbers: generated tables (numbers.tex, tab_*.tex). Base-paper numbers: copied from Tables 3, 6, 12 and 13 of the paper (read in full).
+% Build: pdflatex results_vs_base_paper && bibtex results_vs_base_paper && pdflatex results_vs_base_paper && pdflatex results_vs_base_paper
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs,array,amsmath,amssymb,graphicx,hyperref,caption,float}
+\usepackage[numbers,sort&compress]{natbib}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\nt}{NeuroTrans-Net}
+\newcommand{\balaccrange}{0.71--0.75}
+\input{numbers.tex}
+\input{ieee/rho.tex}
+\title{Results Report: Comparison with the Base Paper\\[2pt]\large Multi-Expert Seizure Detection on Unseen CHB-MIT Patients}
+\author{Shaifali Verma, Shailendra Narayan Singh, Deepak Asrani\\ \small Department of Computer Science and Engineering, Graphic Era (Deemed to be) University, Dehradun, India}
+\date{\today}
+\begin{document}
+\maketitle
+
+\section{Purpose and short answer}
+The base paper for this project is Ahmad et al.\ \cite{ahmad2026}, which fuses waveform, STFT and CWT experts with a confidence gate. This report puts our full-cohort results next to theirs. We do not claim a win or a loss, because the two studies measure different things.
+
+\noindent\textbf{Short answer.}
+\begin{itemize}
+  \item Their leave-one-patient-out balanced accuracy is 96.05--97.31\% for the gated variants, and ours is \balaccrange{} (71--75\%). That gap is large, but the test data are built differently, so it cannot be read as a difference in model quality (Table~\ref{tab:design}).
+  \item They report no AUPRC, false-alarm rate or event-level score, so the measures that matter for real use (Section~\ref{sec:ours}) cannot be compared.
+  \item Their finding that a confidence gate helps is about a rule over frozen CNN probabilities on balanced data. Ours is about a jointly trained gate at realistic prevalence, where a plain mean of the experts did as well or better (Section~\ref{sec:gate}).
+\end{itemize}
+
+\section{How the two studies differ}
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{3.2cm}p{6.3cm}p{6.3cm}}
+\toprule
+ & Base paper \cite{ahmad2026} & This study \\
+\midrule
+Patients (LOPO folds) & 20 patients in the data table (chb01--05, 07--13, 17--24); chb06, chb14, chb15 and chb16 are absent; chb01 and chb21 are separate patients & 24 case folders, 23 subjects (chb01 and chb21 merged); all folders used \\
+Window length & 1 s & 4 s \\
+Windows & 2{,}598 (1{,}299 normal, 1{,}299 seizure), balanced per patient & 873{,}537; seizure share 0.07--1.39\% (mean \prev{}) \\
+How windows were chosen & Seizure windows from annotated ictal intervals; normal windows from non-ictal regions after excluding margins around seizures; artefact rejection and ambiguity filtering & Every window of every processed recording; no artefact or ambiguity filtering \\
+Test set per patient & Small and balanced (for example 13 normal and 13 seizure windows for chb01) & All seizure-free hours of the held-out patient \\
+Models & Pretrained CNN backbones on images, probability-level fusion by an MLP, with or without the confidence gate & Seven models trained from scratch, including a jointly trained multi-expert network \\
+Measures reported & Balanced accuracy, accuracy, F1, sensitivity, specificity, precision & AUROC, AUPRC, event sensitivity, false alarms per hour (own and SzCORE scoring), plus window-level measures \\
+Statistics & Mean $\pm$ std over LOPO folds; no significance test reported & Subject-level paired Wilcoxon test, bootstrap CI, Holm correction; primary comparison fixed in advance \\
+\bottomrule
+\end{tabular}
+\caption{Design differences that affect any comparison of the reported numbers. The base-paper column is taken from its Table~3 and Methods; we did not re-run their pipeline.}\label{tab:design}
+\end{table}
+
+\section{Leave-one-patient-out results side by side}
+Balanced accuracy is the only measure in both studies that does not depend on how common seizures are in the test data. Precision does depend on it: a detector with a given sensitivity and specificity has far lower precision at 0.43\% prevalence than at 50\%. Precision is therefore shown only so that nothing is hidden.
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+Base paper \cite{ahmad2026}, Table~13 & BAcc & F1 & Sens. & Spec. & Prec. \\
+\midrule
+DenseNet201, MLP & 95.52 & 95.65 & 96.66 & 94.39 & 95.38 \\
+DenseNet201, MLP+Gate & 97.11 & 97.01 & 96.69 & 97.54 & 98.09 \\
+ResNet50, MLP+Gate (their best model) & 96.50 & 96.18 & 95.74 & 97.25 & 97.95 \\
+Range of MLP+Gate over 8 backbones & 96.05--97.31 & 95.57--97.25 & 94.77--97.10 & 95.57--97.87 & 96.95--98.29 \\
+\bottomrule
+\end{tabular}
+\caption{Base-paper LOPO results (\%), balanced test windows, mean over 20 LOPO iterations. Values copied from their Table~13.}\label{tab:base}
+\end{table}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{\input{tab_cmp_ours.tex}}
+\caption{This study, LOPO over \nsubj{} subjects (mean $\pm$ std across subjects; values are fractions, not percentages). Window-level measures at the validation-chosen threshold. Bold: best in column.}\label{tab:ours}
+\end{table}
+
+\paragraph{Reading the two tables.}
+\begin{itemize}
+  \item Our balanced accuracy is 0.71--0.75 (71--75\%) against 96.05--97.31\% for their gated variants.
+  \item Our window-level sensitivity is 0.45--0.52, against 94.77--97.10\% for them.
+  \item Our precision is 0.39--0.47 at a mean prevalence of \prev{}. Their precision of 96.95--98.29\% is measured on a 50\% seizure test set.
+  \item The spread across our subjects is large (std about 0.15--0.2 for balanced accuracy). Theirs is about 0.05--0.08.
+\end{itemize}
+We cannot say how much of the gap comes from the test-set construction, the cleaning, the window length, the models or the choice of patients. Settling that would need their pipeline run under our protocol, or ours run on their balanced subset. Neither has been done.
+
+\section{Measures only this study reports}\label{sec:ours}
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Model & AUPRC & Event sens. & FA/h & SzCORE FP/day \\
+\midrule
+Random forest & \auprcrf & \evsensrf & \fahrf & 16.3 \\
+kNN & \auprcknn & \evsensknn & \fahknn & 19.9 \\
+SVM & \auprcsvm & \evsenssvm & \fahsvm & 20.4 \\
+1-D CNN & \auprccnnoned & \evsenscnnoned & \fahcnnoned & 15.8 \\
+TCN-BiGRU & \auprctcnbigru & \evsenstcnbigru & \fahtcnbigru & 7.2 \\
+SE-TCN-BiGRU & \auprcsetcnbigru & \evsenssetcnbigru & \fahsetcnbigru & 13.9 \\
+\nt{} & \auprcneurotrans & \evsensneurotrans & \fahneurotrans & 13.6 \\
+\bottomrule
+\end{tabular}
+\caption{Mean over \nsubj{} subjects. The prevalence is \prev{}, so a random detector scores an AUPRC of about 0.004. The base paper reports none of these measures.}
+\end{table}
+
+\section{Does the gate help? Comparing the two findings}\label{sec:gate}
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{2.6cm}p{6.5cm}p{6.7cm}}
+\toprule
+ & Base paper \cite{ahmad2026} & This study \\
+\midrule
+Gate & Confidence rule over frozen expert probabilities & Learned soft gate trained jointly with the experts \\
+Comparison & MLP fusion against MLP+Gate, same backbone & Full network against a plain merge, a gate without confidence input, and a plain mean of the experts \\
+Result & MLP+Gate better than MLP in every backbone (for example DenseNet201 95.52\% $\rightarrow$ 97.11\% BAcc) & Plain merge $+0.036$ AUPRC (Holm $p=\posthablnogatevsneurotrans$), plain mean $+0.072$ (Holm $p=\posthablmeanfusionvsneurotrans$), gate without confidence input $-0.013$ (no difference) \\
+Evidence level & Balanced windows, mean over folds, no significance test & Subject-level tests; ablations chosen after the main result, so exploratory \\
+\bottomrule
+\end{tabular}
+\caption{The two gate findings. They do not contradict each other, because the gates, the baselines and the data differ.}
+\end{table}
+
+\section{Other published CHB-MIT results and our earlier runs}
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{3.6cm}p{5.2cm}p{7.0cm}}
+\toprule
+Source & Reported result & Why it is not comparable with ours \\
+\midrule
+Ali et al.\ \cite{ali2024} (read in full) & Random forest, subject-wise leave-one-out on 24 subjects: sensitivity 75.34\% (SD 32.86), 4.79 false detections per hour & chb01 and chb21 counted as separate subjects, so one person can be in both training and test; different scoring and threshold \\
+Chung et al.\ \cite{chung2026} (abstract only) & Sensitivity 80.1--100\%, 0.64--1.13 false alarms per hour & Single-channel focal-onset segments; two source datasets \\
+Original repository README & ROC-AUC about 0.865, average precision 0.186 (random baseline 0.027), recall about 28\% on unseen patients & Five patients; prevalence 0.027 against our \prev{} \\
+\bottomrule
+\end{tabular}
+\caption{Other numbers for context. Our event sensitivity is \evsensknn--\evsenssetcnbigru{} at \fahtcnbigru--\fahsvm{} false alarms per hour.}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\input{tab_pilot_vs_full.tex}
+\caption{Our own five-patient pilot against the full cohort (mean over patients). The model ranking changed, so five patients were too few.}
+\end{table}
+
+\section{What can and cannot be concluded}
+\textbf{Can be said.}
+\begin{itemize}
+  \item On realistic test data (all seizure-free hours kept) no model of ours reaches a precision or false-alarm rate suitable for clinical use.
+  \item In our protocol the multi-expert network showed no demonstrated gain over a 1-D CNN (\primdiff, 95\% CI [\primlo, \primhi], $p=\primp$).
+  \item The balanced test sets of the base paper and our full-recording test sets measure different things, so the headline numbers are not comparable.
+\end{itemize}
+\textbf{Cannot be said.}
+\begin{itemize}
+  \item That their detector is better or worse than ours.
+  \item That their result is inflated by leakage. Their paper states that it controls leakage, and we have not found a leak.
+  \item Why chb06, chb14 and chb16, which are among our six hardest subjects, are absent from their data. The paper does not state it in the sections we read, and we did not investigate.
+\end{itemize}
+\textbf{To compare fairly.} Run their pipeline under our protocol, or run our models on their balanced subset, with the same patients and window length. This has not been done.
+
+\bibliographystyle{plainnat}
+\bibliography{../references}
+\end{document}
