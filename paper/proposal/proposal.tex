@@ -39,7 +39,7 @@ Five patients cannot support a ranking, so the proposed next phase extends the s
 \subsection{Problem}
 Epileptic seizures can be seen in scalp EEG, but reviewing many hours of recording is slow. Automated detection could shorten review, but a detector is useful only if it works on \emph{new} patients.
 Many reported results use random splits of EEG windows, so windows of the same patient appear in training and test sets; the model then learns the patient, not the seizure, and the score is inflated \cite{brookshire2024}.
-Guidelines for testing and scoring seizure detectors now exist \cite{beniczky2018,dan2025szcore}.
+Guidelines for testing \cite{beniczky2018} and scoring \cite{dan2025szcore} seizure detectors now exist.
 
 \subsection{Who is this for, and what must it do?}
 The intended use assumed in this proposal is \emph{offline review support}: a clinician or technologist uploads a recording of a patient the system has never seen, and the system highlights candidate seizure segments for review.
@@ -59,7 +59,7 @@ Therefore the metrics that matter are \emph{event sensitivity} and \emph{false a
 \subsection{Related work in brief}
 \textbf{Evaluation.} Subject-level splits are necessary \cite{brookshire2024}; event-level scoring standards exist \cite{dan2025szcore}; how seizure events are scored changes the reported performance \cite{temko2011}; and on imbalanced data AUPRC should be reported with the prevalence, since precision--recall curves are often preferred to ROC curves \cite{saito2015} although others argue ROC-AUC is not distorted by imbalance \cite{richardson2024}.
 \textbf{Published cross-patient CHB-MIT results} use different patient subsets, scoring rules and thresholds, so they cannot be compared with each other or with this project. Two examples: Ali et al.\ report leave-one-subject-out sensitivity of 75.34\% and an average of 4.79 false detections per hour with a random forest on 24 subjects (chb01 and chb21 counted separately) \cite{ali2024}; Chung et al.\ report ranges of sensitivity 80.1--100\%, 0.64--1.13 false alarms per hour for a single-channel focal-onset task \cite{chung2026}.
-\textbf{Architectural ideas} used in our network are all published: adversarial or gradient-reversal training for patient-independent detection \cite{ganin2016,yang2023}, and time--frequency image branches. The closest method we found is by Ahmad et al.\ \cite{ahmad2026} (read in full): pretrained CNN experts on waveform, STFT and CWT images, fused by a small MLP with a confidence rule. They evaluate on a cleaned, class-balanced set of 2{,}598 windows from seizure-containing CHB-MIT recordings and report window-level metrics (96.1--97.3\% balanced accuracy under leave-one-patient-out), with no false-alarm rate, AUPRC or event score that we could find. Their numbers are therefore not comparable with ours.
+\textbf{Architectural ideas} used in our network are all published: adversarial or gradient-reversal training \cite{ganin2016} for patient-independent detection \cite{yang2023}, and time--frequency image branches. The closest method we found is by Ahmad et al.\ \cite{ahmad2026} (read in full): pretrained CNN experts on waveform, STFT and CWT images, fused by a small MLP with a confidence rule. They evaluate on a cleaned, class-balanced set of 2{,}598 windows from seizure-containing CHB-MIT recordings and report window-level metrics (96.1--97.3\% balanced accuracy under leave-one-patient-out), with no false-alarm rate, AUPRC or event score that we could find. Their numbers are therefore not comparable with ours.
 \emph{We therefore make no novelty claim for the architecture.}
 
 \subsection{Alternatives considered and why each is in or out}
@@ -87,7 +87,7 @@ With only a few hundred seizure windows per training fold, a larger model has mo
 \section{Work completed so far (design $\rightarrow$ prototype $\rightarrow$ testing)}
 \subsection{Pipeline}
 \begin{itemize}
-  \item \textbf{Data:} CHB-MIT v1.0.0 \cite{guttag2010chbmit,shoeb2009}; five patients (chb01, chb02, chb03, chb05, chb08): 175 recordings, 155{,}543 four-second windows (about 173~h), 27 seizures (7, 3, 7, 5, 5). Files verified against PhysioNet SHA-256 sums.
+  \item \textbf{Data:} CHB-MIT v1.0.0 \cite{guttag2010chbmit}, first described by Shoeb \cite{shoeb2009}; five patients (chb01, chb02, chb03, chb05, chb08): 175 recordings, 155{,}543 four-second windows (about 173~h), 27 seizures (7, 3, 7, 5, 5). Files verified against PhysioNet SHA-256 sums.
   \item \textbf{Preprocessing:} 18 bipolar channels at 256~Hz, 0.5--40~Hz band-pass, per-recording robust normalisation (label-free), 4-s windows labelled seizure if $\ge$2~s overlap an annotation; all seizure-free recordings kept.
   \item \textbf{Protocol:} leave-one-patient-out. One other patient, drawn per seed, is the validation patient (early stopping and threshold); the test patient is used once. A same-subject rule (chb01/chb21) is implemented but not triggered here. Three seeds; seeds averaged per patient, then mean $\pm$ std across patients.
   \item \textbf{Scoring:} AUROC/AUPRC on raw probabilities; thresholded metrics after causal smoothing and minimum-duration filtering; event-level false alarms per hour (10-s tolerance, 30-s refractory) and re-scoring with the SzCORE rules \cite{dan2025szcore}.
