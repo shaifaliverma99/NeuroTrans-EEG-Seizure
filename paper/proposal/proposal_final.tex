@@ -1,0 +1,182 @@
+% Project proposal report aligned with the IEEE conference paper (paper/full_cohort/ieee/main_ieee.tex).
+% All numbers come from ../full_cohort/numbers.tex and the generated tab_*.tex files.
+% Build: cd paper/proposal && pdflatex proposal_final && bibtex proposal_final && pdflatex proposal_final && pdflatex proposal_final
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs,array,amsmath,amssymb,graphicx,hyperref,caption,enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=3pt}
+\newcommand{\nt}{NeuroTrans-Net}
+\input{../full_cohort/numbers.tex}
+\input{../full_cohort/ieee/rho.tex}
+
+\title{Project Proposal Report\\[2pt]\large Evaluating a Multi-Expert Seizure Detector on Unseen Patients:\\
+A Pre-Registered Study on CHB-MIT}
+\author{\parbox{0.92\textwidth}{\centering Shaifali Verma\textsuperscript{*},\ Prof.\ (Dr.) Shailendra Narayan Singh,\ Dr.\ Deepak Asrani\\[4pt]
+\small Department of Computer Science and Engineering, Graphic Era (Deemed to be) University, Dehradun, India\\[2pt]
+\small \textsuperscript{*}Corresponding author. Emails: \texttt{shaifaliverma1052@gmail.com},\ \texttt{shailendranarayansingh.cse@geu.ac.in},\ \texttt{deepakasrani.cse@geu.ac.in}}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent This report is the project proposal that goes with our IEEE conference paper. It states the problem, the research gap, the questions, the method, how success is measured, and what the study found.
+The project asks whether a seizure detector trained on some patients still works on a patient it has never seen, and whether a complex multi-expert network does better than simple baselines under that test.
+We ran leave-one-patient-out evaluation on all 23 CHB-MIT subjects with seven models and five ablation controls, and we fixed the main comparison before the first fold ran.
+The network showed no demonstrated gain over a 1-D CNN, and all models give too many false alarms for clinical use.
+\end{abstract}
+
+\tableofcontents
+\bigskip
+
+%=============================================================================
+\section{Problem statement}
+\subsection{Problem}
+Epilepsy is a brain disorder that causes repeated seizures. Reading many hours of EEG to find seizures takes a long time, so automatic seizure detection is an active research topic. A detector only helps if it also works on new patients. A common mistake is to put recordings from the same patient into both training and testing. The model then learns the patient instead of the seizure, and the scores look better than they really are \cite{brookshire2024}. Guidelines for testing \cite{beniczky2018} and scoring \cite{dan2025szcore} seizure detectors now exist.
+
+\subsection{Who is this for, and what must it do?}
+We assume \emph{offline review support}: a clinician or technologist uploads a recording from a patient the system has never seen, and the system marks candidate seizure segments for review. This assumption has not been confirmed with a clinical partner, and the right metric depends on it.
+A missed seizure is costly, but so is a flood of false alarms, because a reviewer who must check many wrong segments saves no time. So the main measures are event sensitivity and false alarms per hour (or per day), with AUPRC as a threshold-free summary. Accuracy is not used: seizure windows are only about \prev{} of the data, so a detector that never fires scores about 99.5\%.
+
+\subsection{Research gap}
+Other studies on CHB-MIT often use different patients, scoring rules and thresholds, so their results are hard to compare. One counts chb01 and chb21 as two people \cite{ali2024}, and another uses single-channel segments of one seizure type \cite{chung2026}. Few report confidence intervals across patients. The closest method we found, a confidence-gated multi-expert model \cite{ahmad2026}, avoids data leakage but is tested on a cleaned set of 2{,}598 windows with equal numbers of seizure and non-seizure examples, so it cannot show the false-alarm burden in real use.
+Among the papers we could read, we found none that fixed its main comparison in advance and tested a multi-expert network on every CHB-MIT patient while keeping all seizure-free hours and using patient-level statistics. Our search was not systematic, so this only describes what we found.
+
+\subsection{Research questions}
+\begin{enumerate}[label=RQ\arabic*.]
+  \item How well do standard detectors work on unseen CHB-MIT patients under a leakage-safe protocol, and how much do results vary between patients and seeds?
+  \item Does the multi-expert network (\nt{}) improve on simple baselines under the same protocol?
+  \item If it does not, which design choices are responsible?
+\end{enumerate}
+
+%=============================================================================
+\section{Background and alternatives}
+\textbf{Evaluation.} How seizure events are scored changes how good a detector looks \cite{temko2011}. For rare events, precision--recall curves are often preferred to ROC curves \cite{saito2015}, but others argue that ROC-AUC is not distorted by rare events \cite{richardson2024}. We report both and show the prevalence next to AUPRC.
+\textbf{Detection in new patients.} Researchers have tried transfer learning \cite{zhang2020transfer} and unsupervised domain adaptation \cite{wang2024uda}. Gradient reversal \cite{ganin2016} removes patient identity from learned features and has been used for patient-independent seizure detection by Yang et al.\ \cite{yang2023} and Zhang et al.\ \cite{zhang2024bspc}.
+\textbf{Our network.} Every part of \nt{} already exists in the literature, so we make no novelty claim for the architecture or for confidence-gated fusion \cite{ahmad2026}.
+
+\begin{table}[h]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{3.6cm}p{4.6cm}p{6.0cm}}
+\toprule
+Alternative & Role in this project & Status \\
+\midrule
+Hand-crafted features with random forest, kNN, SVM & Classical baselines & Evaluated. Strong, cheap and hard to beat here. \\
+1-D CNN on raw EEG & Simple neural baseline (\nparamscnn\,M parameters) & Evaluated; primary comparator. \\
+TCN--BiGRU and an SE variant & Sequence-model baselines & Evaluated. \\
+\nt{} (\nparamsnt\,M parameters) & The complex candidate under test & Evaluated; no demonstrated gain. \\
+Patient-specific models & Reference when a patient's own seizures exist & Not evaluated in this study. \\
+Pretrained or self-supervised EEG models & Alternative to training from scratch & Not evaluated; would be a separate study. \\
+\bottomrule
+\end{tabular}
+\caption{Alternatives considered and their status.}
+\end{table}
+
+%=============================================================================
+\section{Methodology}
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{Data.} CHB-MIT v1.0.0 \cite{guttag2010chbmit}, first described by Shoeb \cite{shoeb2009}: 24 case folders, 23 unique subjects (chb01 and chb21 are the same person and are never split across training and test). 673 recordings were processed, giving 873{,}537 four-second windows and \nseiz{} evaluated seizures. Three chb12 files with 13 seizures were skipped because their channel names differ.
+  \item \textbf{Preprocessing.} 18 bipolar channels at 256~Hz, 0.5--40~Hz band-pass, per-recording robust normalisation that uses no labels, and 4-s windows labelled as seizure if at least 2~s overlap an annotation. All seizure-free hours are kept.
+  \item \textbf{Protocol.} Leave-one-patient-out, 24 folds. Two other subjects serve as validation (early stopping and threshold), and the test subject is used once. Three seeds (0--2) are averaged per subject, and the subject is the unit of analysis ($n=\nsubj$).
+  \item \textbf{Models.} Random forest, kNN and SVM on hand-crafted features; a 1-D CNN; TCN \cite{lea2017}--BiGRU \cite{cho2014} and an SE variant; and \nt{}, which combines a temporal expert (including a Conformer encoder \cite{gulati2020}), STFT and Morlet-CWT \cite{torrence1998} experts, a feature MLP, a learned soft gate and a gradient-reversal patient head \cite{ganin2016}.
+  \item \textbf{Ablation controls.} Removing the STFT and CWT experts, removing the adversarial head, replacing the gate with a plain merge, a gate without confidence input, and a plain mean of experts.
+  \item \textbf{Scoring.} AUROC and AUPRC on raw probabilities; event sensitivity and false alarms per hour (10-s tolerance, 30-s refractory period); and re-scoring with the SzCORE rules \cite{dan2025szcore}.
+  \item \textbf{Statistics.} The main comparison (\nt{} against the 1-D CNN) was fixed in advance, in a commit made before the first fold ran. It uses a two-sided paired Wilcoxon test and a 95\% bootstrap interval over subjects, and counts as an improvement only if the interval excludes zero in its favour and $p<0.05$. All other comparisons are exploratory and use Holm correction.
+\end{enumerate}
+The earlier five-patient pilot could not support a ranking: with five subjects the smallest possible exact Wilcoxon $p$ value is 0.0625. That is why the study was repeated on the whole database.
+
+%=============================================================================
+\section{Results obtained}
+All numbers are generated from the stored fold files, and no value is typed by hand.
+
+\begin{table}[h]
+\centering\small\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{\input{../full_cohort/ieee/tab_ieee_main.tex}}
+\caption{Leave-one-patient-out results on all \nsubj{} subjects (mean $\pm$ std across subjects; seeds averaged per subject). Bold: best per column. SzC.\ is the SzCORE re-scoring.}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{RQ1.} The random forest has the highest mean AUROC (\aurocrf) and AUPRC (\auprcrf), against a mean prevalence of \prev. Ranking is fair but precision is low: \fahtcnbigru--\fahsvm{} false alarms per hour (7.2--20.4 per day under SzCORE). Differences between subjects are larger than differences between models.
+  \item \textbf{RQ2 (primary result).} \nt{} minus the CNN: $\Delta$AUPRC \primdiff{} (95\% CI [\primlo, \primhi], Wilcoxon $p=\primp$, better in \primk{} subjects). The comparison \verdict.
+  \item \textbf{RQ3 (exploratory).} Removing the adversarial head raises AUPRC by \dauprcablnoadv{} (Holm $p=\posthablnoadvvsneurotrans$). A plain merge of experts instead of the gate gives \dauprcablnogate{} (Holm $p=\posthablnogatevsneurotrans$), and a plain mean of experts gives \dauprcablmeanfusion{} (Holm $p=\posthablmeanfusionvsneurotrans$). A gate without confidence input (\dauprcablgatenoconf) and removing the STFT/CWT experts (\dauprcablnovision) show no difference.
+\end{itemize}
+
+\begin{table}[h]
+\centering\small
+\input{../full_cohort/tab_ctrl.tex}
+\caption{Ablation controls (mean $\pm$ std across subjects). The comparison for each row is against the full network. Bold: best per column.}
+\end{table}
+
+The ablations were chosen after seeing the data, so they need confirmation on independent data, and the best variant is not significantly better than the CNN or the random forest.
+For six subjects (chb06, chb12, chb13, chb14, chb16, chb17) even the best of the seven models has AUPRC below 0.10. These subjects have not yet been investigated.
+Comparison with published numbers is context only. Ahmad et al.\ \cite{ahmad2026} report 96.1--97.3\% balanced accuracy on balanced windows, and Ali et al.\ \cite{ali2024} report 75.34\% sensitivity and 4.79 false detections per hour. The subsets, scoring rules and tasks differ, so these results are not comparable with ours.
+
+%=============================================================================
+\section{Contributions and what we do not claim}
+\textbf{Contributions.} (i) A reproducible test protocol for all of CHB-MIT with no patient in both training and testing. (ii) A main comparison fixed in advance and reported whichever way it came out. (iii) Seven models and five ablation controls, which show that patients differ more than models do. (iv) Code and results for every fold.
+
+\textbf{We do not claim} a new architecture, better results than published work, or clinical readiness.
+
+%=============================================================================
+\section{Next phase}
+\begin{enumerate}[label=O\arabic*.]
+  \item Tune each model using validation subjects only, so that no model is favoured by default settings.
+  \item Test the capacity explanation directly with a smaller network. The ablations point to too much capacity for too little positive data, but this has not been tested.
+  \item Investigate the six subjects whose best AUPRC is below 0.10.
+  \item Confirm the ablation findings on an independent dataset.
+  \item Agree a false-alarm limit and the intended workflow with a clinical advisor.
+\end{enumerate}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{3.2cm}p{7.2cm}p{3.2cm}}
+\toprule
+Phase & Activities & Status \\
+\midrule
+Problem discovery & Framing, literature check, intended user and metric & Done; user not yet confirmed \\
+Design & Protocol, leakage rules, metrics, pre-registered decision rule & Done \\
+Prototype & Pipeline, baselines, \nt{} & Done \\
+Testing & Five-patient pilot, reproducibility check & Done \\
+Evaluation & All 23 subjects, 7 models, 5 controls, statistics & Done \\
+Refinement & Tuning, capacity test, failure analysis, external data & Proposed \\
+Writing & IEEE conference paper, journal paper & Conference paper done \\
+\bottomrule
+\end{tabular}
+\caption{Phases of the project cycle.}
+\end{table}
+
+%=============================================================================
+\section{Resources, risks and ethics}
+\textbf{Resources.} Public CHB-MIT data, one NVIDIA B200 MIG slice, and open-source software (PyTorch, scikit-learn, MNE, timescoring).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{4.2cm}p{9.5cm}}
+\toprule
+Risk & Mitigation \\
+\midrule
+Run-to-run non-determinism & Three seeds; report seed spread; do not read single folds. \\
+Few seizures per subject & Subject-level statistics; confidence intervals over subjects. \\
+Threshold noise & Two validation subjects; report threshold-free AUPRC. \\
+Over-claiming against published work & Compare only inside our protocol; cite external numbers as context. \\
+Incomplete literature coverage & Systematic search (IEEE Xplore, Scopus, Web of Science) before submission. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Ethics.} The data are a public, de-identified research database, and no new patient data were collected. The work is a research prototype and must not be presented as a clinical warning system.
+
+\section{Limitations}
+We did not tune any model. Thirteen chb12 seizures are not evaluated, and the training sets are subsampled, so probabilities are not calibrated. Thresholds come from two validation subjects, and a validation subject in one fold is a test subject in another. CHB-MIT is a single-centre children's database with 23 subjects, so results may not carry over to adults or other setups. With 23 subjects the tests cannot detect small effects, three seeds are few, and the ablation comparisons were chosen after seeing the data. The pre-registration is a commit in our own repository, not an external registry. The literature check was not systematic, and Chung et al.\ \cite{chung2026} was read as an abstract only.
+
+\section{Conclusion}
+The project built a leakage-safe pipeline, fixed its main comparison in advance, and ran it on all 23 CHB-MIT subjects. The multi-expert network showed no demonstrated gain over a 1-D CNN, and every model still gives too many false alarms for clinical use. The next phase should tune the models fairly, test the capacity explanation, and check the findings on independent data.
+
+\bibliographystyle{plainnat}
+\bibliography{../references}
+\end{document}
