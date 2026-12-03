@@ -233,7 +233,7 @@ ABSTRACT = ("Abstract - A seizure detector is useful only if it works on patient
             "The question and the rule for judging it were written down before any experiment was run. We used the CHB-MIT database (24 case folders, 23 individuals), "
             "trained seven detectors with three random seeds each, and tested every model on one unseen patient at a time. The multi-expert network did not outperform the CNN. "
             "A random forest obtained the highest mean score, but not by a significant margin. The best model changed from one patient to the next, and patients differed from each other more than models did. "
-            "In exploratory ablations, removing the adversarial head or the learned gate raised the scores, and replacing the gate with a plain average of the experts performed about as well. "
+            "In exploratory ablations, variants without the adversarial head, or with the learned gate replaced by a plain merge or a plain average of the experts, scored higher than the full network, and the plain average did about as well as the best variant. "
             "We propose no new model and make no claim to the best published results.")
 set_text(abs_p, ABSTRACT)
 set_text(idx_p, "Index Terms - Electroencephalography, leave-one-patient-out evaluation, pre-specified analysis, seizure detection")
@@ -390,7 +390,7 @@ body_p("**What we did.** We left out one patient at a time, trained seven detect
        "Our contributions are the following:")
 bullets(["A reproducible protocol for the whole of CHB-MIT in which no patient contributes to both training and testing.",
          "A primary comparison that was specified in advance and is reported whichever way it came out.",
-         "Seven models and five ablation controls, which together show that variation between patients exceeds variation between models.",
+         "Seven models and five ablation controls, in which the choice of test patient accounts for far more of the variation in AUPRC (86%) than the choice of model (1.5%).",
          "Code and per-fold results, available at https://github.com/shaifaliverma99/NeuroTrans-EEG-Seizure."])
 body_p("We do not claim a new architecture. Every component is already published, and a closely related confidence-gated method exists {c:ahmad2026}. We also do not claim clinical readiness or better results than other published work.")
 h1("Related Work")
@@ -452,7 +452,7 @@ h2("I.  Main comparison")
 body_p("The mean difference in AUPRC between the multi-expert network and the CNN is {m:primdiff} (95% CI [{m:primlo}, {m:primhi}], p = {m:primp}), and the network is better in {m:primk} subjects. "
        "Under the frozen rule, the network {m:verdict}. The interval allows a loss of 0.09 or a gain of 0.06, so the data show neither equivalence nor a difference.")
 body_p("Table 1 lists the main results. The random forest has the highest mean AUROC ({m:aurocrf}) and AUPRC ({m:auprcrf}). The network reaches {m:aurocneurotrans} and {m:auprcneurotrans}, and the CNN reaches {m:auprccnnoned} AUPRC. "
-       "The test data contain {m:nseiz} seizures in about {m:hours} hours of recording. The gaps between models (at most about 0.11 AUPRC) are much smaller than the spread across subjects (about 0.3). "
+       "The test data contain {m:nseiz} seizures in about {m:hours} hours of recording. In a descriptive two-way decomposition of the subject-by-model AUPRC table (7 models, 23 subjects, seeds averaged), the subject accounts for 86% of the total variance, the model for 1.5% and the remainder (12%) is their interaction. The model means span 0.11 AUPRC, whereas the subject means have a standard deviation of 0.27. "
        "Only one secondary comparison has a raw p < 0.05, namely the network over kNN (+0.075, p = 0.016), and it does not survive Holm correction (Table 2). Event false alarms range from {m:fahtcnbigru} to {m:fahsvm} per hour (Table 1). Under the SzCORE rules, the models produce {m:szlo} to {m:szhi} false positives per day, and their ranking differs from the ranking by AUPRC.")
 table("Main results, mean \u00b1 standard deviation across 23 subjects. FA/h = false alarms per hour.",
       ["Model", "AUROC", "AUPRC", "Event sens.", "FA/h"],
@@ -466,15 +466,15 @@ body_p("For a single subject, AUPRC ranges from about 0.00 to 0.82\u20130.95, de
        "For six subjects (chb06, chb12, chb13, chb14, chb16 and chb17), even the best of the seven models stays below 0.10 AUPRC. For chb06, chb14 and chb16 it stays below 0.01. "
        "We did not investigate why these subjects fail. Seizure type, artefacts and electrode montage are possible causes, and this would be the most useful next analysis.")
 figure(HERE / "docx_persubject.png", 3.2, "Test AUPRC for each held-out subject (three seeds averaged; chb01 and chb21 merged), sorted by the 1-D CNN. Six subjects stay below 0.10 for every model.")
-body_p("Chance-level AUPRC equals the prevalence, so with prevalence between 0.07% and 1.4% even a small AUPRC carries information. Prevalence does not explain which subjects fail (Figure 3). "
+body_p("Chance-level AUPRC equals the prevalence, which here lies between 0.07% and 1.4%. For chb06, chb14 and chb16 the best AUPRC (0.004\u20130.007) is only about 4 to 5 times the subject’s own prevalence (0.07\u20130.18%), so the detectors are barely above chance for these subjects. Prevalence does not explain which subjects fail (Figure 3). "
        "Across the 23 subjects, the Spearman correlation between prevalence and AUPRC is {m:rhorf} (p = {m:rhoprf}) for the random forest, {m:rhocnnoned} (p = {m:rhopcnnoned}) for the CNN and "
        "{m:rhoneurotrans} (p = {m:rhopneurotrans}) for the network. We therefore see no relation.")
 figure(HERE / "docx_prev.png", 2.45, "Test AUPRC against seizure prevalence for each subject (logarithmic horizontal axis). The dotted line is chance level.")
 
 h2("III.  Ablations (exploratory)")
-body_p("Removing the STFT and CWT experts changes mean AUPRC by {m:dauprcablnovision}, which is indistinguishable from zero (Table 3). Removing the adversarial head raises it by {m:dauprcablnoadv} "
-       "(95% CI [{m:postloablnoadvvsneurotrans}, {m:posthiablnoadvvsneurotrans}], Holm p = {m:posthablnoadvvsneurotrans}, better in {m:kdauprcablnoadv} subjects), and replacing the gate by a plain merge raises it by "
-       "{m:dauprcablnogate} (Holm p = {m:posthablnogatevsneurotrans}). Removing only the gate\u2019s confidence input changes it by {m:postdablgatenoconfvsneurotrans} (no difference), while a plain mean of the experts raises it by "
+body_p("Removing the STFT and CWT experts changes mean AUPRC by {m:dauprcablnovision}, which is indistinguishable from zero (Table 3). Removing the adversarial head is associated with a higher AUPRC, by {m:dauprcablnoadv} "
+       "(95% CI [{m:postloablnoadvvsneurotrans}, {m:posthiablnoadvvsneurotrans}], Holm p = {m:posthablnoadvvsneurotrans}, better in {m:kdauprcablnoadv} subjects), and replacing the gate by a plain merge is associated with a rise of "
+       "{m:dauprcablnogate} (Holm p = {m:posthablnogatevsneurotrans}). Removing only the gate\u2019s confidence input changes it by {m:postdablgatenoconfvsneurotrans} (no difference), while a plain mean of the experts is associated with a rise of "
        "{m:postdablmeanfusionvsneurotrans} (Holm p = {m:posthablmeanfusionvsneurotrans}). The learned gate therefore adds nothing over simple averaging here. We chose these comparisons after seeing the main result, "
        "so they need confirmation on independent data. The best variant (AUPRC {m:auprcablnoadv}) is not significantly better than the CNN or the random forest, and it should not be quoted as the performance of a new model.")
 ab = {r[0]: r for r in ctrl_rows}
@@ -504,7 +504,7 @@ h2("V.  What the results show")
 body_p("When tested on new patients across all of CHB-MIT, no model reaches an AUPRC at which the false alarms would be acceptable. Patients differ from each other more than models do, and the more complex multi-expert network "
        "did not beat a 1-D CNN or a random forest on hand-crafted features. The primary test is inconclusive, not negative: its interval is too wide to rule out a modest effect in either direction. "
        "When seizures are this rare, a headline AUROC (here {m:aurocneurotrans}\u2013{m:aurocrf}) makes a detector look more useful than it is {c:saito2015}. "
-       "The ablations point the same way: two components that are supposed to help with new patients lowered AUPRC, and a plain mean of the experts matched the best variant. "
+       "The ablations point the same way: variants without two components that are supposed to help with new patients were associated with higher AUPRC, and a plain mean of the experts matched the best variant. "
        "One possible reason is that an adversarial head with about 20 training domains and few seizures per domain adds a hard side task. We did not test this, so it is only a hypothesis.")
 h2("VI.  Comparison with published work")
 body_p("Ahmad et al. {c:ahmad2026} report, for their gated variants under leave-one-patient-out, balanced accuracies of 96.1\u201397.3% (mean over iterations, depending on the CNN backbone). "
@@ -518,7 +518,7 @@ body_p("Ali et al. {c:ali2024} report a sensitivity of 75.34% (SD 32.86) and 4.7
        "In particular, the shared chb01/chb21 identity in the leave-one-out of Ali et al. can leak patient information, which our protocol prevents. They also use a random forest, which fits our finding that a classical model is competitive.")
 h1("Conclusion and Future Work")
 body_p("We tested seven detectors on all 23 CHB-MIT subjects with an analysis plan fixed beforehand. The multi-expert network showed no demonstrated gain over a 1-D CNN (mean AUPRC difference {m:primdiff}, 95% CI [{m:primlo}, {m:primhi}]). "
-       "Exploratory ablations suggest that its adversarial head and learned gate lower AUPRC. Precision and false-alarm rates are still far from what clinical use needs, and patients differ more than models do. "
+       "In the exploratory ablations, variants without the adversarial head, or with the learned gate replaced by a plain merge or mean, were associated with higher AUPRC. Precision and false-alarm rates are still far from what clinical use needs, and patients differ more than models do. "
        "We claim neither a new architecture nor better generalisation. Anyone claiming that deep or multi-branch models generalise better should compare against a tuned feature-based baseline under the same protocol.")
 
 body_p("We did not tune any model, so any of them could be under- or over-regularised. Thirteen chb12 seizures are not evaluated, and the training sets are subsampled, so the probabilities are not calibrated. The thresholds come from two validation subjects, and a validation subject in one fold is a test subject in another, so tuning across folds is slightly optimistic. CHB-MIT is a single-centre children's database with 23 subjects, so the results may not carry over to adults or other setups. With 23 subjects the tests cannot detect small effects, three seeds are few, and we chose the ablation comparisons after seeing the data. We did not investigate the six subjects with near-zero AUPRC. We read two of the cited studies (Chung et al. and Yang et al.) only as abstracts, so we use them only for what the abstracts state.")

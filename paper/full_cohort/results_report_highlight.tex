@@ -19,7 +19,7 @@
 
 \noindent\colorbox{hl}{\strut Highlighted rows} show our work: NeuroTrans-Net, its five ablation controls, and the primary comparison.
 
-\section*{Setup (as pre-registered in \texttt{PREREG.md})}
+\section*{Setup (as pre-specified in \texttt{PREREG.md})}
 24 case folders (chb01--chb24; 686 EDF files, SHA-256 verified); chb01 and chb21 are one subject, so statistics use \nsubj{} subjects.
 Leave-one-patient-out; 2 validation subjects per fold (early stopping and F1-optimal threshold); same-subject rule applied; seeds averaged per subject; $\pm$ = std across subjects.
 Own event scoring: 10~s tolerance, 30~s refractory; SzCORE rules via \texttt{timescoring}. Mean seizure prevalence of the test data: \prev.
@@ -31,12 +31,12 @@ Models: seven main detectors (random forest, kNN, SVM, 1-D CNN, TCN--BiGRU, SE-T
 \end{figure}
 
 \section{Primary result}
-Pre-registered primary comparison: NeuroTrans-Net vs.\ the 1-D CNN, paired difference in subject-level AUPRC (mean $\Delta$ = \primdiff, 95\% bootstrap CI [\primlo, \primhi], Wilcoxon $p$ = \primp, NeuroTrans-Net better in \primk{} subjects).
+Pre-specified primary comparison: NeuroTrans-Net vs.\ the 1-D CNN, paired difference in subject-level AUPRC (mean $\Delta$ = \primdiff, 95\% bootstrap CI [\primlo, \primhi], Wilcoxon $p$ = \primp, NeuroTrans-Net better in \primk{} subjects).
 \textbf{Outcome under the frozen decision rule: NeuroTrans-Net \verdict.}
 
 \begin{table}[h]
 \centering\small\resizebox{\textwidth}{!}{\input{tab_paired_hl.tex}}
-\caption{Paired AUPRC comparisons across subjects. Holm correction over the secondary (non-primary) comparisons; those are exploratory. n/a = not applicable (the pre-registered primary test needs no correction).}
+\caption{Paired AUPRC comparisons across subjects. Holm correction over the secondary (non-primary) comparisons; those are exploratory. n/a = not applicable (the pre-specified primary test needs no correction).}
 \end{table}
 
 \section{Main results}

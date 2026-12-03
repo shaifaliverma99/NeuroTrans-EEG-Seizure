@@ -15,7 +15,7 @@
 \input{../full_cohort/ieee/rho.tex}
 
 \title{Project Proposal Report\\[2pt]\large Evaluating a Multi-Expert Seizure Detector on Unseen Patients:\\
-A Pre-Registered Study on CHB-MIT}
+A Pre-Specified Study on CHB-MIT}
 \author{\parbox{0.92\textwidth}{\centering Shaifali Verma\textsuperscript{*},\ Prof.\ (Dr.) Shailendra Narayan Singh,\ Dr.\ Deepak Asrani\\[4pt]
 \small Department of Computer Science and Engineering, Graphic Era (Deemed to be) University, Dehradun, India\\[2pt]
 \small \textsuperscript{*}Corresponding author. Emails: \texttt{shaifaliverma1052@gmail.com},\ \texttt{shailendranarayansingh.cse@geu.ac.in},\ \texttt{deepakasrani.cse@geu.ac.in}}}
@@ -139,7 +139,7 @@ Comparison with published numbers is context only. Ahmad et al.\ \cite{ahmad2026
 Phase & Activities & Status \\
 \midrule
 Problem discovery & Framing, literature check, intended user and metric & Done; user not yet confirmed \\
-Design & Protocol, leakage rules, metrics, pre-registered decision rule & Done \\
+Design & Protocol, leakage rules, metrics, pre-specified decision rule & Done \\
 Prototype & Pipeline, baselines, \nt{} & Done \\
 Testing & Five-patient pilot, reproducibility check & Done \\
 Evaluation & All 23 subjects, 7 models, 5 controls, statistics & Done \\
@@ -172,7 +172,7 @@ Incomplete literature coverage & Systematic search (IEEE Xplore, Scopus, Web of 
 \textbf{Ethics.} The data are a public, de-identified research database, and no new patient data were collected. The work is a research prototype and must not be presented as a clinical warning system.
 
 \section{Limitations}
-We did not tune any model. Thirteen chb12 seizures are not evaluated, and the training sets are subsampled, so probabilities are not calibrated. Thresholds come from two validation subjects, and a validation subject in one fold is a test subject in another. CHB-MIT is a single-centre children's database with 23 subjects, so results may not carry over to adults or other setups. With 23 subjects the tests cannot detect small effects, three seeds are few, and the ablation comparisons were chosen after seeing the data. The pre-registration is a commit in our own repository, not an external registry. The literature check was not systematic, and Chung et al.\ \cite{chung2026} was read as an abstract only.
+We did not tune any model. Thirteen chb12 seizures are not evaluated, and the training sets are subsampled, so probabilities are not calibrated. Thresholds come from two validation subjects, and a validation subject in one fold is a test subject in another. CHB-MIT is a single-centre children's database with 23 subjects, so results may not carry over to adults or other setups. With 23 subjects the tests cannot detect small effects, three seeds are few, and the ablation comparisons were chosen after seeing the data. The pre-specification is a commit in our own repository, not an external registry. The literature check was not systematic, and Chung et al.\ \cite{chung2026} was read as an abstract only.
 
 \section{Conclusion}
 The project built a leakage-safe pipeline, fixed its main comparison in advance, and ran it on all 23 CHB-MIT subjects. The multi-expert network showed no demonstrated gain over a 1-D CNN, and every model still gives too many false alarms for clinical use. The next phase should tune the models fairly, test the capacity explanation, and check the findings on independent data.

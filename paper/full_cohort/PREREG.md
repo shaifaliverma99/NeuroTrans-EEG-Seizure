@@ -1,7 +1,8 @@
-# Pre-registered analysis plan: full-cohort leave-one-patient-out study (frozen before any full-cohort result exists)
+# Pre-specified analysis plan: full-cohort leave-one-patient-out study (frozen before any full-cohort result exists)
 
 Written 2026-11-27, before the first full-cohort fold was trained. It is committed to git before results so the commit
-timestamp documents the order. Anything done differently is listed under "Deviations" at the bottom, with the reason.
+timestamp documents the order. This is a timestamp in the authors' own repository, not an external registry
+(an OSF registration would be stronger). Anything done differently is listed under "Deviations" at the bottom, with the reason.
 
 ## 1. Data
 * All 24 CHB-MIT case folders (chb01-chb24; 686 EDF files, checksum-verified against PhysioNet SHA-256 sums).
@@ -48,6 +49,6 @@ unless an intervention (ablation or capacity test) supports it.
 ## Deviations (append below, with date and reason)
 None to the primary comparison, its statistic or its decision rule. Additions made after results were known (2026-11-28):
 1. Precision is undefined when a fold predicts no positive window (40 of 504 main-model results); it is averaged over defined values only (first analysis returned nan).
-2. Exploratory post-hoc paired comparisons for the ablation controls (vs full model, and the best ablation vs CNN and random forest), Holm over seven rows (the five original rows plus the two new controls, see 4). Not pre-registered; labelled exploratory in the paper.
+2. Exploratory post-hoc paired comparisons for the ablation controls (vs full model, and the best ablation vs CNN and random forest), Holm over seven rows (the five original rows plus the two new controls, see 4). Not pre-specified; labelled exploratory in the paper.
 3. Chb12_27/28/29 were skipped by the pipeline (channel names differ) and ten chb24 files are not in the summary file; this follows from the existing pipeline rules and was not known in advance (13 seizures not evaluated).
 4. After the main run (2026-11-28) the repository branch `ablation-controls` was merged into main (defaults unchanged; adds `abl_gate_noconf`, `abl_mean_fusion`, `abl_temporal_only`). `abl_gate_noconf` and `abl_mean_fusion` were then started on the full cohort as exploratory controls; all 72 folds per control completed (2026-11-30) and the results are reported as exploratory; adding the two comparisons changed the Holm family from five to seven rows, so the Holm values of the earlier rows rose slightly (for example adversarial head 0.011 to 0.015).

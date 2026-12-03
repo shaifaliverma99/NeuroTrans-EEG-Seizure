@@ -17,7 +17,7 @@
 \input{numbers.tex}
 
 \title{Evaluating a Multi-Expert Seizure Detector on Unseen Patients:\\
-A Pre-Registered Study on CHB-MIT}
+A Pre-Specified Study on CHB-MIT}
 \author{\parbox{0.92\textwidth}{\centering Shaifali Verma\textsuperscript{*},\ Prof.\ (Dr.) Shailendra Narayan Singh,\ Dr.\ Deepak Asrani\\[4pt]
 \small Department of Computer Science and Engineering, Graphic Era (Deemed to be) University, Dehradun, India\\[2pt]
 \small \textsuperscript{*}Corresponding author. Emails: \texttt{shaifaliverma1052@gmail.com},\ \texttt{shailendranarayansingh.cse@geu.ac.in},\ \texttt{deepakasrani.cse@geu.ac.in}}}
@@ -53,7 +53,7 @@ We also do not claim better generalisation than other methods, or readiness for 
 
 \begin{figure}[t]
 \centering\resizebox{0.95\textwidth}{!}{\input{fig_flow.tex}}
-\caption{Flow of the study as executed: data and verification, preprocessing, the leakage-safe LOPO loop, models, scoring and the pre-registered statistics.}
+\caption{Flow of the study as executed: data and verification, preprocessing, the leakage-safe LOPO loop, models, scoring and the pre-specified statistics.}
 \label{fig:flow}
 \end{figure}
 
@@ -66,7 +66,7 @@ We also do not claim better generalisation than other methods, or readiness for 
 Our literature search used general web search and Crossref only. It was not a systematic search of IEEE Xplore, Scopus or Web of Science.
 
 \section{Data and protocol}
-\subsection{Dataset and pre-registration}
+\subsection{Dataset and pre-specification}
 We use CHB-MIT v1.0.0 \cite{guttag2010chbmit}: 24 case folders (chb01--chb24) with 686 EDF files, all checked against the official PhysioNet SHA-256 sums.
 Because chb01 and chb21 are the same person, there are \nsubj\ distinct subjects. When either one is the test case, the other is left out of training and validation. All 24 folders serve as test folds, but every statistic treats the \emph{subject} as the unit, so the two results are averaged.
 The pipeline reads the files that each case's summary file lists with annotations and requires the 18 common bipolar channels.
@@ -102,13 +102,13 @@ The ablation controls remove the STFT and CWT experts, the adversarial head, or 
 
 \section{Results}
 \subsection{Primary result}
-Table~\ref{tab:paired} shows the pre-registered comparison. \nt{} scores \primdiff{} AUPRC relative to the CNN (95\% CI [\primlo, \primhi], $p=\primp$) and is ahead in \primk{} subjects. By the frozen rule, \nt{} \verdict.
+Table~\ref{tab:paired} shows the pre-specified comparison. \nt{} scores \primdiff{} AUPRC relative to the CNN (95\% CI [\primlo, \primhi], $p=\primp$) and is ahead in \primk{} subjects. By the frozen rule, \nt{} \verdict.
 The interval is wide. It allows for a loss of 0.09 AUPRC as well as a gain of 0.06, so the data show neither equivalence nor a difference.
 
 \begin{table}[t]
 \centering\small\setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{\input{tab_paired.tex}}
-\caption{Paired differences in subject-level AUPRC, \nt{} minus comparator ($n=\nsubj$ subjects). The CNN is the pre-registered primary comparison, which needs no correction (n/a); the others are exploratory with Holm correction.}
+\caption{Paired differences in subject-level AUPRC, \nt{} minus comparator ($n=\nsubj$ subjects). The CNN is the pre-specified primary comparison, which needs no correction (n/a); the others are exploratory with Holm correction.}
 \label{tab:paired}
 \end{table}
 
@@ -169,7 +169,7 @@ Table~\ref{tab:gate} shows the mean gate weights. For seizure windows the gate f
 \label{tab:gate}
 \end{table}
 
-\paragraph{Ablations (exploratory, not pre-registered).}
+\paragraph{Ablations (exploratory, not pre-specified).}
 Table~\ref{tab:ctrl} gives the five controls and Table~\ref{tab:ablpaired} their paired differences (Holm correction over the seven post-hoc comparisons listed there; the Holm values are therefore slightly larger than if only the first three controls were tested).
 Removing the STFT and CWT experts changes mean AUPRC by \dauprcablnovision{} (not distinguishable from zero). Removing the adversarial head \emph{improves} it by \dauprcablnoadv{} (95\% CI [\postloablnoadvvsneurotrans, \posthiablnoadvvsneurotrans], Holm $p=\posthablnoadvvsneurotrans$, better in \kdauprcablnoadv{} subjects), and replacing the confidence gate by a plain merge improves it by \dauprcablnogate{} (Holm $p=\posthablnogatevsneurotrans$, \kdauprcablnogate{} subjects).
 Two of the network's own components therefore appear to \emph{lower} accuracy in this cohort. This is a post-hoc finding from comparisons chosen after the primary result was known; it needs confirmation on independent data before it is believed, and our data do not say why (a patient-adversarial head with about 20 ``domains'' and few seizures per domain may add a hard auxiliary task, but we did not test this).
@@ -221,7 +221,7 @@ This work (\nt) & 23 subjects, LOPO, 3 seeds, own scoring & event sensitivity \e
 \end{table}
 
 \section{Discussion and limitations}
-\textbf{What the results show.} When tested on new patients across all of CHB-MIT, no model reaches an AUPRC at which the false alarms would be acceptable. Patients differ from each other more than models do, and the more complex multi-expert network did not beat a 1-D CNN or a random forest on hand-crafted features. The pre-registered test is inconclusive, not negative: its interval is too wide to rule out a modest effect in either direction.
+\textbf{What the results show.} When tested on new patients across all of CHB-MIT, no model reaches an AUPRC at which the false alarms would be acceptable. Patients differ from each other more than models do, and the more complex multi-expert network did not beat a 1-D CNN or a random forest on hand-crafted features. The pre-specified test is inconclusive, not negative: its interval is too wide to rule out a modest effect in either direction.
 When seizures are this rare, a headline AUROC (here \aurocneurotrans--\aurocrf) makes a detector look more useful than it is \cite{saito2015}.
 
 \textbf{What they do not show.} The results do not support claims of state-of-the-art accuracy, clinical readiness or superiority over published methods. With \nsubj\ subjects and a between-subject std of about 0.3 AUPRC, small differences between models cannot be resolved. The classical models were trained on at most 40{,}000 windows and the neural models on a negative subsample, which interacts with metrics that depend on prevalence.
