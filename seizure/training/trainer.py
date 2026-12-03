@@ -134,6 +134,33 @@ def predict(model, store, idx, cfg, device, prec, collect=False):
     return prob, expl
 
 
+@torch.no_grad()
+def predict_adabn(model, store, idx, cfg, device, prec):
+    """Label-free per-patient adaptation (AdaBN): for every patient in `idx`, re-estimate the BatchNorm statistics on that patient's own
+    unlabelled windows, predict, then restore the training statistics. Returns None if the model has no BatchNorm layer."""
+    bns = [m for m in model.modules() if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)]
+    if not bns:
+        return None
+    base = {k: v.detach().clone() for k, v in model.state_dict().items()}
+    out = np.zeros(len(idx))
+    pats = store.pat[idx]
+    for pid in np.unique(pats):
+        sel = np.where(pats == pid)[0]
+        model.load_state_dict(base)
+        model.eval()
+        for m in bns:
+            m.reset_running_stats(); m.momentum = None; m.train()          # cumulative average over this patient's windows
+        dl = make_loader(EEGDataset(store, idx[sel]), cfg, device, batch_size=int(cfg.train.eval_batch_size))
+        for x, f, _, _ in dl:
+            with autocast_ctx(device, prec):
+                model(x.to(device, non_blocking=True), f.to(device, non_blocking=True))
+        for m in bns:
+            m.eval(); m.momentum = 0.1
+        out[sel] = predict(model, store, idx[sel], cfg, device, prec)
+    model.load_state_dict(base)
+    return out
+
+
 # ---------------------------------------------------------------- one fold
 def run_nn_fold(cfg, store, fold, variant, seed, device, log=print):
     torch.manual_seed(seed); np.random.seed(seed)
@@ -219,6 +246,16 @@ def run_nn_fold(cfg, store, fold, variant, seed, device, log=print):
     res = evaluate_fold(store, fold.test_all, pt, thr, cfg)
     res.update(history=hist, n_params=n_params, best_val_auprc=best, explain=expl, train_seconds=time.time() - t_start,
                n_train=int(len(fold.train_idx)), n_train_pos=int((store.y[fold.train_idx] == 1).sum()))
+    if bool(cfg.eval.get("save_val", False)):       # validation predictions: lets ensembles / adapted variants pick thresholds on validation only
+        res["_extra"] = dict(val_idx=fold.val_all, val_prob=pv)
+        if bool(cfg.eval.get("adabn", False)):
+            pv_a = predict_adabn(model, store, fold.val_all, cfg, device, prec)
+            pt_a = predict_adabn(model, store, fold.test_all, cfg, device, prec) if pv_a is not None else None
+            if pt_a is not None:
+                thr_a = choose_threshold(store.y[fold.val_all][lab], smooth_per_file(store, fold.val_all, pv_a, int(cfg.eval.smooth_k))[lab],
+                                         cfg.eval.threshold_criterion, float(cfg.eval.fixed_threshold))
+                res["adabn"] = evaluate_fold(store, fold.test_all, pt_a, thr_a, cfg)
+                res["_extra"].update(val_prob_adabn=pv_a, prob_adabn=pt_a)
     return res, pt, model
 
 
@@ -233,4 +270,6 @@ def run_classical_fold(cfg, store, fold, variant, seed):
     res = evaluate_fold(store, fold.test_all, pt, thr, cfg)
     res.update(history=[], n_params=0, train_seconds=time.time() - t0, n_train=int(len(fold.train_idx)),
                n_train_pos=int((store.y[fold.train_idx] == 1).sum()), explain={})
+    if bool(cfg.eval.get("save_val", False)):
+        res["_extra"] = dict(val_idx=fold.val_all, val_prob=pv)
     return res, pt, None

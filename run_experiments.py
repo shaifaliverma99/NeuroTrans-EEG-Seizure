@@ -70,8 +70,9 @@ def main():
                     res, pt, model = run_nn_fold(cfg, store, fold, variant, seed, device)
                 res.update(variant=variant, seed=seed, fold=fold.name, protocol=cfg.eval.protocol, info=fold.info,
                            config=to_plain(cfg))
+                extra = res.pop("_extra", {})
                 np.savez_compressed(out_dir / "preds.npz", idx=fold.test_all, prob=pt, y=store.y[fold.test_all],
-                                    t0=store.t0[fold.test_all], file_id=store.file_idx[fold.test_all])
+                                    t0=store.t0[fold.test_all], file_id=store.file_idx[fold.test_all], **extra)
                 if model is not None and not a.no_save_model:
                     torch.save(model.state_dict(), out_dir / "model.pt")
                 (out_dir / "fold.json").write_text(json.dumps(res, indent=1, default=float))
