@@ -10,7 +10,7 @@
 \input{../numbers.tex}
 \input{../ieee/rho.tex}
 \begin{document}
-\title{Evaluating a Multi-Expert Seizure Detector on Unseen Patients: A Pre-Registered Study on CHB-MIT}
+\title{Evaluating a Multi-Expert Seizure Detector on Unseen Patients: A Pre-Specified Study on CHB-MIT}
 \author{Shaifali~Verma,
         Shailendra~Narayan~Singh,~\IEEEmembership{Prof.\ (Dr.)},
         and~Deepak~Asrani,~\IEEEmembership{Dr.}%
@@ -22,7 +22,7 @@
 A seizure detector is only useful if it works on patients it has not seen before. In this study, we tested whether a more complex neural network, built from several ``expert'' parts, detects seizures better than a simple 1-D CNN. We fixed this question, and the rule for judging it, before running any experiment. We used the CHB-MIT EEG database, which has 24 case folders from 23 different people. We trained seven detectors, each with three random seeds, and tested every one on a patient it had never seen, one patient at a time. The complex network was not better than the simple CNN. A random forest had the highest average score, but not by a significant margin. Which model did best changed from patient to patient, and patients differed from each other more than models did. In extra tests, removing two parts of the complex network, the adversarial head and the learned gate, improved the scores. Replacing the gate with a plain average of the experts worked just as well. We do not propose a new model and do not claim the best results. The code and analysis plan are public.
 \end{abstract}
 \begin{IEEEkeywords}
-seizure detection, EEG, CHB-MIT, leave-one-patient-out, pre-registration, negative result
+seizure detection, EEG, CHB-MIT, leave-one-patient-out, pre-specification, negative result
 \end{IEEEkeywords}
 
 \section{Introduction}
@@ -84,7 +84,7 @@ For each of the 24 test folders, two other subjects (drawn separately for each s
 Probabilities are smoothed over 3 windows, and an alarm requires 2 consecutive positive windows. The decision threshold is the value that maximises F1 on the validation subjects. In our own event scoring, a seizure counts as detected if an alarm falls within 10 s of its start or end. Alarms closer than 30 s are merged, and false alarms are counted per hour of evaluated recording. We also re-score the same decisions with SzCORE \cite{dan2025szcore}, which counts false positives per day. When a fold predicts no positive window, precision is undefined (\nprecnan\ of \nfoldsmodels\ results). In that case we average over the defined values.
 
 \subsection{Statistics}
-The pre-registered primary comparison is \nt{} against the 1-D CNN. It uses the paired difference in subject-level AUPRC, a two-sided Wilcoxon signed-rank test \cite{wilcoxon1945} and a 95\% percentile bootstrap interval (10{,}000 resamples of subjects). We count \nt{} as an improvement only if the interval excludes zero in its favour and $p<0.05$. All other comparisons are exploratory and use Holm correction. The plan was committed to the repository before the first fold was trained.
+The pre-specified primary comparison is \nt{} against the 1-D CNN. It uses the paired difference in subject-level AUPRC, a two-sided Wilcoxon signed-rank test \cite{wilcoxon1945} and a 95\% percentile bootstrap interval (10{,}000 resamples of subjects). We count \nt{} as an improvement only if the interval excludes zero in its favour and $p<0.05$. All other comparisons are exploratory and use Holm correction. The plan was committed to the repository before the first fold was trained.
 
 \subsection{Ethics}
 CHB-MIT is a public, de-identified database. We collected no new patient data, and we do not redistribute the recordings. This study is not a clinical validation.
@@ -180,7 +180,7 @@ We then ran the same five patients with the seven models of this paper, using on
 
 \section{Discussion}
 \subsection{What the results show}
-When tested on new patients across all of CHB-MIT, no model reaches an AUPRC at which the false alarms would be acceptable. Patients differ from each other more than models do, and the more complex multi-expert network did not beat a 1-D CNN or a random forest on hand-crafted features. The pre-registered test is inconclusive, not negative: its interval is too wide to rule out a modest effect in either direction. When seizures are this rare, a headline AUROC (here \aurocneurotrans--\aurocrf) makes a detector look more useful than it is \cite{saito2015}.
+When tested on new patients across all of CHB-MIT, no model reaches an AUPRC at which the false alarms would be acceptable. Patients differ from each other more than models do, and the more complex multi-expert network did not beat a 1-D CNN or a random forest on hand-crafted features. The pre-specified test is inconclusive, not negative: its interval is too wide to rule out a modest effect in either direction. When seizures are this rare, a headline AUROC (here \aurocneurotrans--\aurocrf) makes a detector look more useful than it is \cite{saito2015}.
 
 The ablations point the same way. Two components that are supposed to help with new patients, the adversarial head and the learned gate, lowered AUPRC, and a plain mean of the experts matched the best variant. One possible reason is that an adversarial head with about 20 training ``domains'' and few seizures per domain adds a hard side task. We did not test this, so it is only a hypothesis.
 
@@ -199,7 +199,7 @@ The next steps are to tune each model using validation subjects only, to test th
 We tested seven detectors on all 23 CHB-MIT subjects with an analysis plan fixed beforehand. The multi-expert network showed no demonstrated gain over a 1-D CNN (mean AUPRC difference \primdiff, 95\% CI [\primlo, \primhi]). Exploratory ablations suggest that its adversarial head and learned gate lower AUPRC. Precision and false-alarm rates are still far from what clinical use needs, and patients differ more than models do. We claim neither a new architecture nor better generalisation. Anyone claiming that deep or multi-branch models generalise better should compare against a tuned feature-based baseline under the same protocol.
 
 \section*{Data and Code Availability}
-CHB-MIT is available from PhysioNet \cite{guttag2010chbmit}. Code, the pre-registered analysis plan (\texttt{PREREG.md}) and fold-level results are at github.com/shaifaliverma99/NeuroTrans-EEG-Seizure. Settings: \texttt{configs/b200.yaml}, \texttt{eval.n\_val\_patients=2}, \texttt{data.neg\_files\_per\_patient=-1}, seeds 0--2; one NVIDIA B200 MIG slice; PyTorch 2.7.0a0, scikit-learn 1.6.1, MNE 1.12.1, timescoring 0.0.7.
+CHB-MIT is available from PhysioNet \cite{guttag2010chbmit}. Code, the pre-specified analysis plan (\texttt{PREREG.md}) and fold-level results are at github.com/shaifaliverma99/NeuroTrans-EEG-Seizure. Settings: \texttt{configs/b200.yaml}, \texttt{eval.n\_val\_patients=2}, \texttt{data.neg\_files\_per\_patient=-1}, seeds 0--2; one NVIDIA B200 MIG slice; PyTorch 2.7.0a0, scikit-learn 1.6.1, MNE 1.12.1, timescoring 0.0.7.
 
 \section*{Declaration on AI Assistance}
 An AI assistant (Claude, Anthropic) was used to help write analysis code and to draft and reword text. The authors should confirm and, if their target journal requires it, adapt this statement after checking all content.
