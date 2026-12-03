@@ -22,6 +22,9 @@ NEUROTRANS = {
     # controls for the "confidence-conditioned gate" claim
     "abl_gate_noconf": {**_FULL, "gate_conf": False},             # same gate, but WITHOUT the experts' confidence as input
     "abl_mean_fusion": {**_FULL, "mean_fusion": True},            # no gate: plain mean of the four expert embeddings
+    # NT-Lite: candidate "improved" model, defined in PREREG_NT_LITE.md BEFORE its first run.
+    # No adversarial head, no gate: plain mean of the four expert embeddings (the direction the post-hoc ablations pointed to).
+    "nt_lite": {**_FULL, "use_adv": False, "mean_fusion": True},
     "abl_temporal_only": {**_FULL, "use_stft": False, "use_cwt": False, "use_feat": False},   # single expert (spatio-temporal)
 }
 # lightweight SE-TCN-BiGRU family (re-implementation in the style of the cited baselines)
