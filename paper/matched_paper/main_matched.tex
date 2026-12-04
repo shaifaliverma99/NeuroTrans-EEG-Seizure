@@ -1,0 +1,243 @@
+% IEEE conference paper (6 pages): matched-protocol check against Ahmad et al. 2026. Numbers: matched/results (6 of 7 models; NeuroTrans-Net still running).
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs,array,amsmath,amssymb,graphicx,xcolor,cite}
+\usepackage{tikz}\usetikzlibrary{positioning,shapes.geometric,arrows.meta,fit,backgrounds,calc}
+\usepackage[hidelinks]{hyperref}
+\begin{document}
+\title{How Much of a High Seizure-Detection Score Comes from the Test Set? A Matched-Protocol Check on CHB-MIT}
+\author{\IEEEauthorblockN{\footnotesize Shaifali Verma}\IEEEauthorblockA{\footnotesize \textit{Dept.\ of Computer Science and Engineering}\\\textit{Graphic Era (Deemed to be) University}\\Dehradun, India}
+\and
+\IEEEauthorblockN{\footnotesize Prof.\ (Dr.) Shailendra Narayan Singh}\IEEEauthorblockA{\footnotesize \textit{Dept.\ of Computer Science and Engineering}\\\textit{Graphic Era (Deemed to be) University}\\Dehradun, India}
+\and
+\IEEEauthorblockN{\footnotesize Dr.\ Deepak Asrani}\IEEEauthorblockA{\footnotesize \textit{Dept.\ of Computer Science and Engineering}\\\textit{Graphic Era (Deemed to be) University}\\Dehradun, India}}
+\maketitle
+
+\begin{abstract}
+Some recent papers report balanced accuracy above 96\% for seizure detection on unseen patients, while our own tests on the CHB-MIT database gave only 71--75\%. We wanted to know how much of that gap comes from how the test set is built. We first measured six detectors on realistic data, where seizures are about 0.4\% of all windows. We then rebuilt test sets in the style of a recent balanced-window study: 1-second windows, equal numbers of seizure and normal windows per patient, and a label-aware cleaning step. The detectors were tested on 20 patients, one held out at a time, with three random seeds. On the cleaned balanced sets the six models reached 93.6--94.9\% balanced accuracy. When we kept the balancing but replaced the cleaning with a random choice of windows, scores fell to 82.2--86.0\%. On realistic data they were lower still. We therefore conclude that test-set construction changes the score by many points, often more than the choice of model. Our matching is approximate, since several thresholds of the published pipeline are not stated, and we make no claim of beating published results.
+\end{abstract}
+\begin{IEEEkeywords}
+EEG, seizure detection, leave-one-patient-out, balanced test sets, evaluation protocol
+\end{IEEEkeywords}
+
+\section{Introduction}
+A seizure detector is useful only if it works on a patient it has never seen. Papers on this topic report very different numbers. A recent study by Ahmad et al.\ \cite{ahmad2026} reports leave-one-patient-out balanced accuracy of 96.05--97.31\% on CHB-MIT with a gated fusion of image-based experts. Our own earlier work on the same database, which kept every window of every recording, reached 71--75\% balanced accuracy with seven detectors. The two numbers look far apart, but the studies do not measure the same thing.
+
+This paper asks a narrow question. If we build a test set in the style of the balanced-window study and run our own detectors on it, how close do we get, and how much of the score disappears when the cleaning step is removed? We do not propose a new model. We want to show readers how strongly the score depends on the test set.
+
+\textbf{Contributions.}
+(i) A written plan, committed to our repository before the data were built, describing an approximate version of the balanced protocol and listing every choice that we had to make ourselves.
+(ii) Results for six detectors on two balanced test sets per patient: one cleaned with a label-aware filter, one chosen at random.
+(iii) A short account of why the filtered result should not be read as evidence about real use.
+
+\section{Related Work}
+CHB-MIT \cite{shoeb2009,guttag2010chbmit} is the most used open scalp-EEG set for seizure detection. Many studies mix recordings of one patient across training and test data, which inflates scores \cite{brookshire2024}. Guidelines for testing seizure detectors recommend event-level scoring and long, unselected test recordings \cite{beniczky2018}, and an open framework scores seizure events in a common way \cite{dan2025szcore}. Because seizures are rare, precision--recall curves are more informative than ROC curves \cite{saito2015}.
+
+The study we compare against \cite{ahmad2026} converts 1-second EEG windows to waveform, spectrogram and wavelet images, passes them through pretrained image networks, and fuses the three outputs with an MLP, with or without a confidence gate. Its test windows are balanced per patient after artefact removal, class-consistency checks and ambiguity filtering. It reports balanced accuracy, F1, sensitivity, specificity and precision. It does not report false alarms per hour or precision--recall measures, and the paper's own numbers are therefore the only ones we can use for comparison.
+
+\section{Background: Why Test Sets Differ}
+Three choices decide what a seizure-detection score means. The first is the unit of splitting. If windows from one patient appear in both training and test data, the model can use patient-specific signal properties, and scores rise; leave-one-patient-out testing removes this \cite{brookshire2024}. The second is the choice of negatives. A test set that keeps every non-seizure window contains many hours of sleep, movement and electrode noise, and the detector must stay silent on all of them. A test set that keeps a small, selected number of normal windows does not have this burden. The third is the cleaning of windows. Any step that removes windows using the labels, or using a model trained on the labels, changes the question from ``can the detector find seizures in a recording?'' to ``can it separate two clean groups?'' Each choice can be defended for a particular purpose, but they must be reported, and the score must be read in light of them. The present study isolates the third choice while keeping the first two the same.
+
+\section{Method}
+\subsection{Data and plan}
+We use CHB-MIT, 256 Hz, 23 channels reduced to 18 common bipolar channels, band-passed at 0.5--40 Hz with per-file robust scaling. As in the base paper, we use the 20 patients with data in its table (chb01--05, 07--13, 17--24), treat chb01 and chb21 as separate patients, and use only recordings with at least one annotated seizure. The plan in \texttt{matched/PREREG\_MATCHED.md} was committed before any window was built. It is a timestamp in our own repository, not an external registry.
+
+\subsection{Building the test sets}
+Figure~\ref{fig:flow} shows the steps. For each patient we cut 1-second windows. A seizure window must lie fully inside an annotated seizure. A normal window must lie in the same recording, at least 30 minutes before a seizure onset and 10 minutes after its end, with 60 seconds excluded at each recording edge. We draw up to five times as many candidate normal windows as there are seizure windows.
+
+\emph{Artefact screening.} A window is rejected if, in more than 25\% of channels, it is flat (peak-to-peak below 1~$\mu$V), clipped (over 1\% of samples at the channel maximum), has peak-to-peak above 1500~$\mu$V, or has more than half its power above 40~Hz.
+
+\emph{Ambiguity filtering (filtered set).} We compute hand-crafted features (band power, line length, Hjorth parameters, entropy, channel synchrony), scale them per patient with the median and MAD, and take each class median as a prototype. A window is dropped if it lies closer to the other class prototype than its own, or if its distance to its own prototype exceeds the class median plus 3.5 MAD. The kept windows are ranked by how clearly they belong to their class, and the best ones are kept until both classes have the size of the smaller class.
+
+\emph{Random set.} Same artefact screening, but no ambiguity filtering: equal numbers of seizure and normal windows are drawn at random.
+
+The paper does not state the thresholds above. They are our choices, so this is an approximation and not a replication. The filtered set yields 13{,}882 balanced windows and the random set 16{,}384, against 2{,}598 in the base paper.
+
+\begin{figure*}[t]
+\centering
+\resizebox{0.85\textwidth}{!}{%
+\begin{tikzpicture}[node distance=3mm and 4mm, every node/.style={font=\scriptsize}, box/.style={draw,rounded corners=2pt,align=center,minimum height=7mm,text width=1.9cm,fill=blue!6}, dec/.style={draw,rounded corners=2pt,align=center,minimum height=7mm,text width=1.9cm,fill=orange!12}, ar/.style={-{Latex[length=1.6mm]}}]
+\node[box] (a) {CHB-MIT\\20 patients};
+\node[box,right=of a] (b) {1-s windows\\seizure inside\\annotation};
+\node[box,right=of b] (c) {normal windows\\30 min / 10 min\\margins};
+\node[box,below=of c] (d) {artefact\\screening};
+\node[dec,left=of d] (e) {ambiguity\\filter\\(label-aware)};
+\node[dec,below=of e] (f) {random\\selection};
+\node[box,left=of f] (g) {balance\\classes};
+\node[box,below=of g] (h) {LOPO: train\\19, test 1};
+\node[box,right=of h] (i) {6 detectors\\3 seeds};
+\node[box,right=of i] (j) {balanced acc.,\\F1, sens., spec.};
+\draw[ar] (a)--(b); \draw[ar] (b)--(c); \draw[ar] (c)--(d); \draw[ar] (d)--(e);
+\draw[ar] (d) to[bend left=25] (f);
+\draw[ar] (e)--(g); \draw[ar] (f)--(g);
+\draw[ar] (g)--(h); \draw[ar] (h)--(i); \draw[ar] (i)--(j);
+\end{tikzpicture}}
+\caption{Pipeline. The two orange boxes are the two alternatives compared: the label-aware filter used in the style of the base paper, and plain random selection.}\label{fig:flow}
+\end{figure*}
+
+\subsection{How many windows survive}
+Table~\ref{tab:counts} lists the counts per patient. Artefact screening removes few windows, but the ambiguity filter removes many seizure windows; for example chb24 keeps 339 of 511 (489 after artefact screening). The balanced size is the size of the smaller class, which for the filtered set is usually the number of seizure windows that survive. This attrition is the first sign that the filter is strong, because it removes the seizure windows that look least like the typical seizure of that patient.
+
+\begin{table}[t]
+\caption{Windows per patient. Pre = seizure windows inside annotations; Art.\ = seizure windows after artefact screening; Amb.\ = after ambiguity filtering; Nrm Art./Amb.\ = normal windows after each step; Bal.\ = balanced windows per set (filtered, random).}\label{tab:counts}
+\centering\scriptsize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{lccccccc}
+\toprule
+Patient & Pre & Art. & Amb. & Nrm Art. & Nrm Amb. & Bal.\,filt & Bal.\,rand\\
+\midrule
+chb01 & 442 & 442 & 402 & 2210 & 2125 & 402 & 442 \\
+chb02 & 172 & 172 & 156 & 499 & 430 & 156 & 172 \\
+chb03 & 402 & 393 & 366 & 1967 & 1779 & 366 & 393 \\
+chb04 & 378 & 312 & 237 & 1492 & 1254 & 237 & 312 \\
+chb05 & 558 & 398 & 375 & 2790 & 2518 & 375 & 398 \\
+chb07 & 325 & 246 & 228 & 1624 & 1526 & 228 & 246 \\
+chb08 & 919 & 918 & 779 & 4594 & 4165 & 779 & 918 \\
+chb09 & 276 & 154 & 141 & 1332 & 1306 & 141 & 154 \\
+chb10 & 447 & 427 & 369 & 2232 & 2062 & 369 & 427 \\
+chb11 & 806 & 804 & 716 & 3663 & 3308 & 716 & 804 \\
+chb12 & 1475 & 989 & 682 & 7372 & 6404 & 682 & 989 \\
+chb13 & 535 & 535 & 438 & 2674 & 2036 & 438 & 535 \\
+chb17 & 293 & 293 & 281 & 1436 & 1312 & 281 & 293 \\
+chb18 & 317 & 317 & 263 & 1441 & 1322 & 263 & 317 \\
+chb19 & 236 & 182 & 150 & 1177 & 1150 & 150 & 182 \\
+chb20 & 294 & 294 & 247 & 1470 & 1387 & 247 & 294 \\
+chb21 & 199 & 199 & 174 & 995 & 854 & 174 & 199 \\
+chb22 & 204 & 204 & 196 & 1018 & 945 & 196 & 204 \\
+chb23 & 424 & 424 & 402 & 2120 & 1985 & 402 & 424 \\
+chb24 & 511 & 489 & 339 & 2555 & 2369 & 339 & 489 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detectors and protocol}
+We ran six detectors on the 1-second windows: random forest, kNN and SVM on the hand-crafted features, a 1-D CNN, a TCN with a BiGRU, and an SE-TCN with a BiGRU \cite{breiman2001,cortes1995,lea2017}. In each fold one patient is the test set. Two other patients, drawn at random per seed, are used for early stopping and for choosing the decision threshold that maximises F1. The remaining patients train the model. Each run is repeated with seeds 0, 1 and 2. Neural models train for up to 40 epochs. We report the mean over seeds within each fold and then the mean and standard deviation over the 20 folds. A seventh model from our earlier work failed on 1-second windows because of a fixed positional embedding; it was fixed and is being run, so it is not in the tables below.
+
+\subsection{Measures}
+Let TP, FN, TN and FP be the window-level counts at the chosen threshold. Sensitivity is $\mathrm{TP}/(\mathrm{TP}+\mathrm{FN})$, specificity is $\mathrm{TN}/(\mathrm{TN}+\mathrm{FP})$, balanced accuracy is their mean, precision is $\mathrm{TP}/(\mathrm{TP}+\mathrm{FP})$, and F1 is the harmonic mean of precision and sensitivity. On a balanced set, balanced accuracy equals plain accuracy, which is why this measure is used in the base paper. On data with a seizure share of 0.4\%, the same sensitivity and specificity would give a much lower precision, so a high precision on balanced data does not carry over to continuous monitoring. We take the threshold from the two validation patients (the value that maximises F1 on them) and never from the test patient.
+
+\section{Results}
+\subsection{Balanced test sets}
+Table~\ref{tab:main} gives the results. On the filtered set all models reach 93.6--94.9\% balanced accuracy. kNN is highest, and the difference between the best and the worst model is 1.3 points, far below the 10--13 points of spread between patients. We therefore do not rank the models. On the random set every model drops, by 7.9 to 11.5 points, and the classical models (random forest, SVM, kNN) come out about 2--4 points above the deep models. Section~\ref{sec:paired} gives paired checks, which are exploratory.
+
+\begin{table}[t]
+\caption{Matched-protocol results, 20 patients, mean over seeds then folds (\%). Std is across the 20 folds.}\label{tab:main}
+\centering\small\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Filtered set} & \multicolumn{3}{c}{Random set}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & BAcc & Sens & Spec & BAcc & Sens & Spec\\
+\midrule
+kNN & 94.9{\scriptsize$\pm$10.0} & 95.8 & 93.9 & 84.9{\scriptsize$\pm$10.7} & 84.9 & 84.9\\
+SVM & 94.5{\scriptsize$\pm$11.9} & 96.3 & 92.7 & 85.0{\scriptsize$\pm$11.5} & 86.8 & 83.2\\
+1-D CNN & 94.5{\scriptsize$\pm$10.5} & 92.4 & 96.6 & 83.2{\scriptsize$\pm$11.7} & 79.5 & 86.8\\
+Random forest & 93.9{\scriptsize$\pm$13.4} & 96.1 & 91.7 & 86.0{\scriptsize$\pm$12.2} & 87.9 & 84.2\\
+TCN-BiGRU & 93.8{\scriptsize$\pm$9.9} & 91.7 & 95.9 & 82.3{\scriptsize$\pm$11.0} & 80.1 & 84.6\\
+SE-TCN-BiGRU & 93.6{\scriptsize$\pm$10.6} & 91.7 & 95.4 & 82.2{\scriptsize$\pm$11.7} & 79.1 & 85.3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:models} shows the per-patient spread behind the means. Within a model, the gap between the best and the worst patient is 37--50 points on both sets, far larger than the 1--3 point differences between the models' means.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig_models.pdf}
+\caption{Per-patient balanced accuracy of each model on both balanced sets. Dots are the 20 patients; black bars are means.}\label{fig:models}
+\end{figure}
+
+\subsection{Per patient}
+Figure~\ref{fig:pp} shows balanced accuracy per held-out patient, averaged over the six models and three seeds. Most patients are near 100\% on the filtered set. The exceptions are chb12 (58.2\%) and chb13 (68.9\%), which stay low even after cleaning, and chb20 (87.1\%). On the random set, every patient is lower, the largest drops being chb24 (19 points), chb20 (17), chb08 (16) and chb21 (16). Patients chb12 and chb13 are also among the six patients on whom all models of our earlier all-window study scored very low, so the difficulty follows the patient and not only the test-set construction.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig_perpatient.pdf}
+\caption{Balanced accuracy per held-out patient, mean of six models and three seeds, for the filtered and the random balanced test sets.}\label{fig:pp}
+\end{figure}
+
+\subsection{Paired checks}\label{sec:paired}
+We ran two exploratory checks on the 20 per-fold scores (seeds averaged), using the two-sided Wilcoxon signed-rank test and a 95\% percentile bootstrap interval with 10{,}000 resamples (seed 12345). None of them was planned as a confirmatory test in the written plan, and no correction for multiple comparisons was applied, so the $p$ values are descriptive.
+
+\emph{Filtered versus random set.} For each model, the balanced accuracy on the filtered set was higher than on the random set in 19 or 20 of the 20 patients. The mean drop was 7.9 points for the random forest (95\% CI 5.6--10.2), 9.5 for the SVM (6.9--12.2), 10.0 for kNN (7.9--12.2), 11.3 for the CNN (8.5--14.1), 11.4 for SE-TCN-BiGRU (8.7--14.2) and 11.5 for TCN-BiGRU (9.0--14.0). All the intervals exclude zero. The deep models lose more than the classical models, which fits the idea that the filter removes the windows on which the hand-crafted features are least clear.
+
+\emph{Between models.} On the filtered set, kNN, the highest mean, was 0.4 to 1.3 points above each of the other five models, and all five bootstrap intervals included zero (the uncorrected Wilcoxon $p$ for kNN against TCN-BiGRU was 0.033, which would not survive a correction for five comparisons). On the random set, kNN was 1.1 points below the random forest (CI of the difference $-2.7$ to $+0.7$) and 2.7 points above SE-TCN-BiGRU (CI 0.1 to 5.3, the only model pair whose interval excluded zero). We do not rank the models from this: the intervals overlap heavily and the 20 patients differ far more from one another than the models do.
+
+\subsection{Side by side with the base paper}
+Table~\ref{tab:base} places our filtered results beside the values in Table~13 of the base paper \cite{ahmad2026}. We copied their numbers by hand, and we did not rerun their pipeline.
+
+\begin{table}[t]
+\caption{Base-paper results (their Table 13, balanced windows, 20 LOPO iterations) and our filtered-set range (\%).}\label{tab:base}
+\centering\small\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccc}
+\toprule
+ & BAcc & Sens & Spec\\
+\midrule
+DenseNet201, MLP \cite{ahmad2026} & 95.52 & 96.66 & 94.39\\
+ResNet50, MLP+Gate \cite{ahmad2026} & 96.50 & 95.74 & 97.25\\
+DenseNet201, MLP+Gate \cite{ahmad2026} & 97.11 & 96.69 & 97.54\\
+Ours, filtered, six models & 93.6--94.9 & 91.7--96.3 & 91.7--96.6\\
+Ours, random set, six models & 82.2--86.0 & 79.1--87.9 & 83.2--86.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Our scores on the filtered set are about 2--3 points under their gated variants and close to their ungated DenseNet201 baseline. Given that the models, thresholds and patient splits differ, we draw only one conclusion: the two sets of numbers are in the same range once the test sets are built in a similar way. Their standard deviation across patients is about 5--8 points, ours 10--13, which could be a sign that their cleaning removed more of the hard windows, but we have not verified that.
+
+\subsection{Realistic test data}
+For context, our earlier study kept all windows of every recording (873{,}537 four-second windows, mean seizure share 0.43\%). A detector that never raises an alarm would reach 99.6\% plain accuracy there, so accuracy is not informative, and balanced accuracy was 71--75\% with precision of 0.39--0.47. The model of that study that combined several EEG representations did not outperform a plain 1-D CNN (paired difference in area under the precision--recall curve $-0.017$, 95\% CI $[-0.091,+0.060]$, $p=0.643$). The prediction of seizures in new patients varied far more between patients than between models.
+
+\begin{table}[t]
+\caption{Earlier all-window study (23 individuals, seizure share 0.43\%): mean AUPRC and balanced accuracy at the validation-chosen threshold. A detector choosing at random would score an AUPRC of about 0.004.}\label{tab:real}
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}
+\toprule
+Model & AUPRC & Bal.\ acc.\\
+\midrule
+Random forest & 0.411 & 0.735\\
+1-D CNN & 0.393 & 0.737\\
+Multi-expert network & 0.376 & 0.719\\
+SE-TCN-BiGRU & 0.372 & 0.753\\
+TCN-BiGRU & 0.341 & 0.729\\
+SVM & 0.333 & 0.728\\
+kNN & 0.301 & 0.714\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+\textbf{The test set changes the score more than the model does.} The same six models move from about 94\% to about 84\% when only the label-aware filter is removed, and further down when all windows are kept. The model ranking differs between the two balanced sets.
+
+\textbf{Why the filter makes the task easy.} The filter drops windows that sit near the boundary between classes in the same feature space that the classifiers use, and it is applied to the test patient's windows as well. Almost every remaining window is easy to separate. On some folds, several models reached 100\%, which points to a nearly trivial test set and not to perfect detection.
+
+\textbf{What this does not show.} It does not show that the published method is weak or inflated: it may use a different, stricter cleaning, and its paper reports measures to control patient leakage. It also does not show that our models would behave the same on their images and backbones. It shows that a balanced, cleaned test set is a different task from detection in continuous recordings, and that a score from one cannot be set beside a score from the other.
+
+\textbf{Practical consequence.} A paper that reports balanced accuracy on cleaned balanced windows should also report results on all windows of held-out patients, with event-level measures and false alarms per hour \cite{beniczky2018,dan2025szcore}.
+
+\subsection{What the numbers can and cannot support}
+The result that the filtered and the random sets differ is robust in direction: it appeared in 19 or 20 of 20 patients for every model. Its size depends on our filter settings, which the base paper does not give, so a different threshold would change the 8--11 point drop. What we can say is that a label-aware filter of this kind can account for several points, not that it accounts for exactly the gap to the published figures. The comparison with the base paper is bounded in the same way: our six models on our approximate test set land 2--3 points below their gated variants and about 1 point below their ungated baseline. The sets are not the same, the models are not the same, and a one-to-three point difference falls inside the spread we measured between patients.
+
+\subsection{Failure analysis}
+We looked at where the models fail. Two patients, chb12 and chb13, score 58\% and 69\% even on the filtered set, close to the 50\% of a coin flip for chb12. In the all-window study, both were among the six patients with very low precision--recall scores, and we have no evidence that a different test-set construction would help them. A likely reason is that their seizures look different from those of the other patients, so a model trained on the remaining 19 cannot transfer. We did not test this, and a patient-specific model, or a few labelled minutes from the new patient, is the usual remedy that we have not tried here. The other failure pattern is the random set, on which patients with high filtered scores (chb24, chb20, chb08) lose 16--19 points. The filter removes the windows on which they are hard, and the random set puts them back.
+
+\section{Limitations}
+(1) The matching is approximate; several thresholds and the validation split are ours. (2) The cleaning uses labels and is applied to test windows, by design, to follow the base paper; this makes the filtered set easier. (3) We could not run a significance test against the base paper, since only its means are available. (4) Mean differences of one to two points are within the spread across patients (std 10--13 points). (5) Only CHB-MIT was used and only 20 patients. (6) Our seventh model is not yet included. (7) The earlier study that provides the realistic numbers used the same patients, so these two studies are not independent confirmation of each other.
+
+\section{Planned Follow-Up}
+Two parts of the plan are not yet finished and are therefore not reported. The seventh model of our earlier work, the multi-expert network, is still running on the 1-second windows with the positional-embedding fix described above; its partial results so far cover only the easiest patients and are not comparable with the full-cohort means of the other six models. The second part is a variant of the protocol that excludes chb21 from the training set when chb01 is tested and the reverse, because the two folders come from the same individual. The base paper treats them as separate patients, as we did for the main tables, and the variant would show how much a shared individual matters. Both parts will be added only when they are complete, with the same plan and the same decision rules.
+
+\section{Data and Ethics}
+CHB-MIT is a public, de-identified database distributed through PhysioNet. We used it as released and did not collect new recordings. The study makes no claim about clinical use. A detector tested only on balanced windows has not been shown to work in continuous monitoring, and nothing in this paper should be read as clinical validation.
+
+\section{Conclusion}
+Built in the style of a balanced-window study, a cleaned test set gives our six detectors 93.6--94.9\% balanced accuracy; a random balanced set of the same windows gives 82.2--86.0\%; and all-window testing gives lower numbers still. Test-set construction therefore explains much of the difference between high published scores and realistic ones. We encourage authors to publish the cleaning thresholds and to add all-window, event-level results. The code, the plan and the results are in our repository.
+
+\section{Reproducibility}
+The repository contains the dataset builder, the runner, the logged per-run results and the written plan. The builder uses a fixed random seed (0) for the candidate normal windows, and the runner draws the validation patients from a seeded generator whose seed depends on the training seed and the fold. Because neural training on a GPU is not fully deterministic, a rerun may differ slightly from our logged values; the logged files, not a rerun, are the source of every number in this paper. All numbers in the tables are generated from the result files and were checked against them before submission. Changes made after the plan was frozen, for example the positional-embedding fix that lets our seventh model run on 1-second windows, are listed as dated deviations in the plan file.
+
+\section{Recommendations for Future Studies}
+Based on what we saw, we suggest four habits. First, state every numeric threshold of the cleaning pipeline and release the cleaned window list, so that others can rebuild the test set. Second, report the same models on an unfiltered balanced set, and on all windows, next to the cleaned result, so that readers can see how much the cleaning contributes. Third, give per-patient results, because the mean hides patients such as chb12 and chb13 that remain hard under every construction. Fourth, add event-level sensitivity and false alarms per hour, which are the measures that matter for monitoring and which balanced windows cannot show.
+
+\section*{Declaration on AI Assistance}
+An AI assistant (Claude) helped to write code, run experiments and draft this text. The authors designed the study, checked the numbers against the logged results, and are responsible for the content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{../references}
+\end{document}

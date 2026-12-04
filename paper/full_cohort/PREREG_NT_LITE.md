@@ -51,3 +51,7 @@ architecture (every component is published). If NT-Lite is not significantly bet
 
 ## Deviations (append below, with date and reason)
 None yet.
+
+## Selection outcome (2026-12-03, applied the rule in section 3, no change to the rule)
+Mean `best_val_auprc` over the six tuning folds (seed 0): A 0.5544, B 0.5991, C 0.5989. B is highest (margin over C 0.0002, which is negligible; the rule still selects B).
+Final run: setting B, 24 folds, seeds 0-2. Tuning folds are re-run within the final run rather than re-used (same setting, so equivalent up to nondeterminism).

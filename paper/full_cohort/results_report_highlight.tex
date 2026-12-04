@@ -36,7 +36,7 @@ Pre-specified primary comparison: NeuroTrans-Net vs.\ the 1-D CNN, paired differ
 
 \begin{table}[h]
 \centering\small\resizebox{\textwidth}{!}{\input{tab_paired_hl.tex}}
-\caption{Paired AUPRC comparisons across subjects. Holm correction over the secondary (non-primary) comparisons; those are exploratory. n/a = not applicable (the pre-specified primary test needs no correction).}
+\caption{Paired AUPRC comparisons across subjects ($n=\nsubj$): two-sided Wilcoxon signed-rank test and 95\% percentile bootstrap CI (10{,}000 resamples of subjects). Holm correction over the secondary (non-primary) comparisons; those are exploratory. n/a = not applicable (the pre-specified primary test needs no correction).}
 \end{table}
 
 \section{Main results}
@@ -47,7 +47,7 @@ Pre-specified primary comparison: NeuroTrans-Net vs.\ the 1-D CNN, paired differ
 
 \begin{table}[h]
 \centering\small\input{tab_szcore_hl.tex}
-\caption{SzCORE event scoring of the same decisions (false alarms per day). Averaged over fold results as produced by \texttt{rescore\_szcore.py}; chb01 and chb21 are not merged here.}
+\caption{SzCORE event scoring of the same decisions (false alarms per day). Averaged over fold results as produced by \texttt{rescore\_szcore.py}. Unlike the other tables, chb01 and chb21 are not merged here, so the $\pm$ is the standard deviation over 24 folds, not over 23 subjects; do not compare these spreads directly with Tables 1, 2 and 4.}
 \end{table}
 
 \section{Controls and diagnostics}
@@ -61,7 +61,7 @@ Pre-specified primary comparison: NeuroTrans-Net vs.\ the 1-D CNN, paired differ
 \end{table}
 \begin{table}[h]
 \centering\small\input{tab_valtest_hl.tex}
-\caption{Validation vs.\ test AUPRC and seed-to-seed spread.}
+\caption{Validation vs.\ test AUPRC and seed-to-seed spread, for the neural models only (the classical models have no validation-selected epoch).}
 \end{table}
 \begin{table}[h]
 \centering\small\input{tab_gate_hl.tex}
