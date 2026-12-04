@@ -1,11 +1,23 @@
-# NeuroTrans-EEG-Seizure — leakage-safe seizure detection on CHB-MIT (PyTorch)
+# NeuroTrans-EEG-Seizure: leave-one-patient-out seizure detection on CHB-MIT (PyTorch)
 
-A complete, runnable pipeline: **EDF → preprocessing → window cache → training → leave-one-patient-out evaluation →
-ablations → tables/figures**. Runs on CPU, Colab (T4/L4/A100/H100) and NVIDIA B200 (bf16 + `torch.compile`).
-It replaces the pure-Python prototype in the dissertation folder with real, trainable PyTorch models and real CHB-MIT I/O.
+An end-to-end, resumable pipeline: **EDF → preprocessing → window cache → training → leave-one-patient-out (LOPO) evaluation →
+ablations → tables and figures.** It runs on CPU, Colab and NVIDIA GPUs (bf16 and `torch.compile` supported).
 
-> **No results are shipped with this code.** Every number you report must come from running it on your CHB-MIT data.
-> The synthetic data used by the tests is trivially separable (every model scores ~1.0) and proves nothing scientifically.
+## Study summary
+The project asks whether a multi-expert network (NeuroTrans-Net) detects seizures in unseen patients better than simpler detectors.
+The primary comparison and its decision rule were written down before the full-cohort run (`paper/full_cohort/PREREG.md`).
+
+* **Main study** (23 subjects, 4-s windows, three seeds): NeuroTrans-Net showed no demonstrated gain over a 1-D CNN
+  (ΔAUPRC −0.017, 95% CI [−0.091, +0.060], p = 0.643). Differences between patients were far larger than differences between models.
+* **Follow-up (NT-Lite):** a simplified variant with a second dated plan (`PREREG_NT_LITE.md`) improved on the CNN in AUPRC
+  (+0.071, CI [+0.007, +0.140], p = 0.030). Its design was informed by the same subjects, so it is not independent confirmation.
+* **Matched-protocol check** (`matched/`): our detectors on balanced, cleaned 1-s windows in the style of a recent published study
+  reach 93.6–94.9% balanced accuracy; with random instead of label-aware window selection they reach 82.2–86.0%. This is an
+  approximation of the published protocol, not a replication.
+* Papers and reports are in `paper/` and `reports/full_cohort/`. Per-fold results are in `results_full/` and `results_nt_lite/`.
+
+Nothing here is clinical validation. Every component of the network is published, and no claim of a new architecture or of
+state-of-the-art performance is made.
 
 ## The proposed model: NeuroTrans-Net (`seizure/models/neurotrans.py`)
 | Component | What it is |
@@ -14,14 +26,14 @@ It replaces the pure-Python prototype in the dissertation folder with real, trai
 | Inception rhythm bank | 5 parallel dilated convs, d ∈ {1,2,4,8,16} (δ…γ time-scales) |
 | Conformer encoder | self-attention + depth-wise conv blocks over 64 time tokens |
 | STFT + CWT (Morlet) vision experts | 2-D CNNs on per-electrode time-frequency maps, computed on the GPU |
-| Feature expert | MLP on band power, line length, Hjorth, spectral entropy, synchrony (your original repo's features, extended) |
+| Feature expert | MLP on band power, line length, Hjorth, spectral entropy, synchrony (extended hand-crafted features) |
 | **Confidence-gated fusion** | learned soft gate over the 4 experts using each expert's own (detached) confidence |
-| **Patient-adversarial head** | gradient-reversal layer that makes the fused embedding patient-invariant (targets the cross-patient gap your original repo found) |
+| **Patient-adversarial head** | gradient-reversal layer that makes the fused embedding patient-invariant (targets the cross-patient gap) |
 | Post-processing | causal smoothing → min-duration → collar dilation, event-level scoring with false alarms/hour |
 
-Differences from the dissertation text, so your paper stays accurate: the fusion is a *learned soft* gate (no hard τ=0.85
+Notes on scope: the fusion is a *learned soft* gate (no hard τ=0.85
 rule); CSP/DWT features and the LLM "neurologist" report are **not** implemented (`explain_report.py` prints only
-measured quantities, no clinical claims); the patient-adversarial head is an addition. Describe in the paper what the code does.
+measured quantities, no clinical claims); the patient-adversarial head is an addition. 
 
 ## Evaluation protocols (no leakage)
 * `eval.protocol: lopo` (default) – leave-one-patient-out. For each test patient, 2 *other* patients form a validation set
@@ -76,7 +88,9 @@ seizure/models/ neurotrans.py (proposed)  pidfnet.py (SE-TCN-BiGRU family)  base
 seizure/training/ trainer.py  splits.py (leakage-safe folds)  classical.py (RF/kNN/SVM)
 seizure/evaluation/ metrics.py (window + event metrics, post-processing)
 run_experiments.py  prepare_data.py  make_report.py  benchmark_speed.py  explain_report.py  make_synthetic_data.py
-notebooks/      Colab notebook          original_repo/  your original RF script (kept for reference)
+notebooks/      Colab notebook          original_repo/  earlier five-patient prototype (kept for reference)
+matched/        matched-protocol experiment (builder, runner, plan)
+paper/          papers and analysis scripts       reports/  final PDFs and per-fold summaries
 ```
 Variants: `neurotrans`, `abl_no_{spatial,inception,transformer,stft,cwt,vision,feat,gate,adv}`, `cnn1d`, `tcn_bigru`,
 `setcn_bigru`, `pidfnet_light`, `rf`, `knn`, `svm`.
@@ -86,5 +100,4 @@ Variants: `neurotrans`, `abl_no_{spatial,inception,transformer,stft,cwt,vision,f
 * `chb21` is the same subject as `chb01` recorded 1.5 years later. LOPO therefore drops chb21 from training *and* validation when chb01 is the test patient (and vice versa); see `eval.same_subject_groups`. Both still appear as test folds and in the averages, so report that these two folds come from one subject.
 * Default cache keeps all seizure files plus `neg_files_per_patient` seizure-free files per patient. False-alarm rates are
   computed over the hours actually evaluated, so state that number in the paper (raise `-1` for all files if disk allows).
-* The pipeline was tested end-to-end on CPU with CHB-MIT-format synthetic EDFs; it has **not** been run on a GPU or on the
-  real dataset by the author of this code. If something fails on your first real run, send me the traceback.
+* The pipeline was tested on CPU with CHB-MIT-format synthetic EDFs and run on real CHB-MIT data on a GPU server for the studies above. If a first run on your hardware fails, please open an issue with the traceback.

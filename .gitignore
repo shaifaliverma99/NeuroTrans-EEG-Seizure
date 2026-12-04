@@ -15,3 +15,8 @@ chbmit_data/
 *.toc
 *.synctex.gz
 results_full/
+*.fls
+*.fdb_latexmk
+.ipynb_checkpoints/
+matched/data/matched_windows.npz
+results_nt_lite/tune_*/**/preds.npz
