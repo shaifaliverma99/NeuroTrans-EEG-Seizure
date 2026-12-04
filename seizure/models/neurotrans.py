@@ -226,7 +226,10 @@ class NeuroTransNet(nn.Module):
         if self.spatial is not None:
             gate, ctx, conn = self.spatial(x)
             x = x * gate.unsqueeze(-1)
-        h = self.tok(self.bank(x)).transpose(1, 2) + self.pos       # [B, 64, d]
+        h = self.tok(self.bank(x)).transpose(1, 2)                  # [B, L, d]; L = 64 for 4-s windows
+        pos = self.pos if h.shape[1] == self.pos.shape[1] else F.interpolate(
+            self.pos.transpose(1, 2), size=h.shape[1], mode="linear", align_corners=False).transpose(1, 2)  # other window lengths (e.g. 1 s)
+        h = h + pos
         if ctx is not None:
             h = h + self.ctx_proj(ctx).unsqueeze(1)
         h = self.encoder(h)

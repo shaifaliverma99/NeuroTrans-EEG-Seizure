@@ -50,3 +50,9 @@ That our models beat, match or reproduce theirs; that the filtering is equivalen
 
 ## Deviations (append below, with date and reason)
 None yet.
+
+### 2026-12-04: NeuroTrans-Net on 1-s windows
+First run: NeuroTrans-Net failed on all 120 runs (tensor-shape error), because its learned positional embedding has a fixed 64 tokens (4-s windows).
+Fix in `seizure/models/neurotrans.py`: when the token count differs from 64, the positional embedding is linearly interpolated to the token count. The 4-s path is unchanged
+(the branch is not taken), so the main study is unaffected. No other change; training settings as for the other neural models. NeuroTrans-Net results are reported
+with this change stated. The other six models were run before the fix and are not rerun.
