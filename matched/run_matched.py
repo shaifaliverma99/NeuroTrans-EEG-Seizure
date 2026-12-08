@@ -9,14 +9,14 @@ from seizure.training.classical import make_classical
 from seizure.training.trainer import cls_loss
 from seizure.evaluation.metrics import choose_threshold, safe_ap
 ap = argparse.ArgumentParser()
-ap.add_argument("--setting", default="filt", choices=["filt", "rand"]); ap.add_argument("--same_subject", type=int, default=0)
-ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2]); ap.add_argument("--models", nargs="+", default=["rf", "knn", "svm", "cnn1d", "tcn_bigru", "setcn_bigru", "neurotrans"])
+ap.add_argument("--setting", default="filt", help="filt | rand | any sweep setting name (sel_<name> in the npz)"); ap.add_argument("--npz", default="matched/data/matched_windows.npz"); ap.add_argument("--same_subject", type=int, default=0)
+ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2]); ap.add_argument("--models", nargs="+", default=["rf", "knn", "svm", "cnn1d", "tcn_bigru", "setcn_bigru", "neurotrans"], help="also: trivial_ll = logistic regression on mean line length")
 ap.add_argument("--folds", nargs="*", default=None); ap.add_argument("--epochs", type=int, default=40); ap.add_argument("--out", required=True)
 a = ap.parse_args()
 cfg = load_config(str(ROOT / "configs/b200.yaml"), ["data.neg_files_per_patient=-1"])
 dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-Z = np.load(ROOT / "matched/data/matched_windows.npz", allow_pickle=True)
-sel = Z["sel_filt"] if a.setting == "filt" else Z["sel_rand"]
+Z = np.load(ROOT / a.npz, allow_pickle=True)
+sel = Z["sel_" + a.setting]
 X, Fe, y, pat = Z["X"][sel], Z["F"][sel], Z["y"][sel].astype(np.float32), Z["pat"][sel]
 PAT = sorted(set(pat)); folds = a.folds or PAT
 # per-patient label-free standardisation of the hand-crafted features
@@ -60,6 +60,10 @@ def run_nn(variant, tr, va, te, seed, doms):
             if bad >= 8: break
     net.load_state_dict(state); return pred(va), pred(te)
 def run_classical(variant, tr, va, te, seed):
+    if variant == "trivial_ll":      # one-feature baseline: mean line length over the 18 channels (feature block 6 of 9 per channel)
+        from sklearn.linear_model import LogisticRegression
+        ll = Fz[:, 6 * 18:7 * 18].mean(1, keepdims=True)
+        clf = LogisticRegression().fit(ll[tr], y[tr].astype(int)); return clf.predict_proba(ll[va])[:, 1], clf.predict_proba(ll[te])[:, 1]
     clf = make_classical(variant, seed); clf.fit(Fz[tr], y[tr].astype(int))
     return clf.predict_proba(Fz[va])[:, 1], clf.predict_proba(Fz[te])[:, 1]
 out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
@@ -80,7 +84,7 @@ for seed in a.seeds:
             if (m, seed, fold) in done: continue
             t0 = time.time()
             try:
-                pv, pt = run_classical(m, tr, va, te, seed) if m in ("rf", "knn", "svm") else run_nn(m, tr, va, te, seed, doms)
+                pv, pt = run_classical(m, tr, va, te, seed) if m in ("rf", "knn", "svm", "trivial_ll") else run_nn(m, tr, va, te, seed, doms)
                 thr = thr_of(y[va], pv); r = dict(model=m, setting=a.setting, same_subject=a.same_subject, seed=seed, fold=fold, n_test=len(te), thr=float(thr),
                                                   **metrics(y[te], pt, thr), seconds=time.time() - t0)
             except Exception as e:
