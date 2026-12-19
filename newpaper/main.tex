@@ -1,0 +1,228 @@
+% IEEE conference paper (two column). Numbers: matched/sweep results (20 patients, 8 settings), matched/results (7 models), and the pre-specified threshold check.
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs,array,amsmath,amssymb,graphicx,xcolor,cite}
+\usepackage{tikz}\usetikzlibrary{positioning,shapes.geometric,arrows.meta,fit,backgrounds,calc}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\osflink}{[OSF URL to be inserted]}
+\begin{document}
+\title{How Much of a High Seizure-Detection Score Comes from the Test Set? A Dated-Plan Filter-Sensitivity Study on CHB-MIT}
+\author{\IEEEauthorblockN{\footnotesize Shaifali Verma}\IEEEauthorblockA{\footnotesize \textit{Dept.\ of Computer Science and Engineering}\\\textit{Graphic Era (Deemed to be) University}\\Dehradun, India\\shaifaliverma1052@gmail.com}
+\and
+\IEEEauthorblockN{\footnotesize Shailendra Narayan Singh}\IEEEauthorblockA{\footnotesize \textit{Dept.\ of Computer Science and Engineering}\\\textit{Graphic Era (Deemed to be) University}\\Dehradun, India\\sns2033@gmail.com}}
+\maketitle
+
+\begin{abstract}
+Some recent papers report leave-one-patient-out balanced accuracy above 96\% on CHB-MIT, while detectors tested on all recordings of unseen patients reach only about 72\%. We ask how much of this gap comes from how the test set is built. We rebuilt balanced, cleaned 1-second test sets for 20 patients in the style of a recent balanced-window study and ran a pre-specified sweep of eight test-set constructions, with four detectors and a one-feature baseline, three seeds and 20 folds each. The label-aware ambiguity filter raised balanced accuracy by 7.9--10.7 points over random selection (95\% CIs excluding zero, 19--20 of 20 patients improving), while the outlier cut had no measurable effect. On the filtered sets a logistic regression on one feature (mean line length) reached 93.2\% against 94.9\% for the best model, and the four detectors differed by about one point. On realistic all-window data, a pre-specified label-free operating-point rule raised balanced accuracy by 5.0--5.9 points for all four detectors, but the median patient received three to seven times more false positives, and pooled window-level precision stayed below 0.10. Six further pre-specified attempts to raise accuracy did not meet their rules: longer training, score smoothing with a wider grid, a patient-baseline deviation score, a four-model ensemble, few-shot calibration and patient-similarity weighting. Event-level scoring gave 0.74--0.83 event sensitivity at 2.4--4.0 false events per hour. The construction of the test set explains more of a headline score than the choice of detector; we give reporting recommendations.
+\end{abstract}
+\begin{IEEEkeywords}
+EEG, seizure detection, leave-one-patient-out, evaluation protocol, balanced test sets, CHB-MIT
+\end{IEEEkeywords}
+
+\section{Introduction}
+Epilepsy is diagnosed, among other criteria, after at least two unprovoked seizures more than 24 hours apart \cite{fisher2014}, and automatic seizure detection from scalp EEG is widely studied \cite{siddiqui2020}. A detector is useful only if it works on a patient it has never seen. Published numbers differ widely. A recent study by Ahmad et al.\ \cite{ahmad2026} reports leave-one-patient-out (LOPO) balanced accuracy of 96.05--97.31\% on CHB-MIT \cite{shoeb2009,guttag2010chbmit,goldberger2000} with a gated fusion of image-based experts. Our own earlier study on the same database, which kept every window of every recording, reached 71--75\%.
+
+Several things can produce such a gap: different patients, different scoring rules and thresholds, leakage between training and test data \cite{brookshire2024,pale2023}, and different test-set construction. This paper isolates the last one. We follow the balanced-window protocol of \cite{ahmad2026} as far as its text allows, and we vary the parts it does not specify, in a sweep whose settings and decision rules were written down before any model was run.
+
+\textbf{Contributions.}
+(i) A dated written plan for an approximate balanced protocol and of a filter-sensitivity sweep, with fixed decision rules.
+(ii) Results for eight test-set constructions, four detectors and a one-feature baseline over 20 patients, with paired statistics.
+(iii) A pre-specified check of a label-free threshold rule on realistic data, reported with its failures.
+(iv) Reporting recommendations. We do not propose a new detector and we do not claim state-of-the-art accuracy.
+
+\section{Related Work}
+\textbf{Data and splitting.} CHB-MIT is the most used open scalp-EEG set for seizure detection \cite{shoeb2009,guttag2010chbmit}. Mixing recordings of one patient across training and test data inflates scores \cite{brookshire2024}, and the choice of data manipulation steps matters for validity \cite{pale2023}. Ali et al.\ \cite{ali2024} discuss overlooked evaluation perspectives on this dataset, including the treatment of chb01 and chb21, which come from one individual.
+
+\textbf{Scoring standards.} Guidelines recommend event-level scoring on long, unselected recordings \cite{beniczky2018}; the SzCORE framework implements community-agreed event scoring \cite{dan2025szcore}, and scoring choices alter reported performance in related settings \cite{temko2011}. For imbalanced data, precision--recall analysis is often preferred \cite{davis2006,saito2015}, although others argue that ROC analysis remains valid \cite{richardson2024}.
+
+\textbf{Cross-patient detection.} Transfer learning and domain adaptation target the patient gap \cite{zhang2020transfer,wang2024uda}, and adversarial training removes patient identity from features \cite{ganin2016,yang2023,zhang2024bspc}. Hybrid temporal networks \cite{lea2017,cho2014,hu2018,zhu2024}, compact EEG networks \cite{lawhern2018}, and transformer-based encoders \cite{vaswani2017,gulati2020} are common building blocks. A recent single-channel pediatric study reports patient-independent monitoring \cite{chung2026}.
+
+\textbf{Base study.} Ahmad et al.\ \cite{ahmad2026} convert 1-s windows to waveform, spectrogram and wavelet images \cite{torrence1998}, apply pretrained image networks, and fuse the outputs with an MLP and an optional confidence gate. Their test windows are balanced per patient after artefact removal, class-consistency screening and ambiguity filtering; the numeric thresholds are not stated. This is the study we compare with.
+
+\section{Method}
+\subsection{Data and dated plans}
+We use CHB-MIT at 256~Hz, with 23 channels reduced to 18 common bipolar channels, band-passed at 0.5--40~Hz with per-file robust scaling (MNE-Python \cite{gramfort2013}). As in \cite{ahmad2026} we use the 20 patients chb01--05, 07--13 and 17--24, treat chb01 and chb21 as separate patients, and keep only recordings with at least one annotated seizure. The plan was written and dated before any window was built, and the sweep plan before any sweep model was trained; each later analysis (Sections IV-B and IV-E) also followed a dated written plan. These dates come from our own working records (two git commits and file modification times with SHA-256 hashes), not from an external registry. The seven plans were deposited in an OSF registration only after the analyses were run \osflink, so they are time-stamped externally from that date and this study should be read as having internally dated plans, not as a registered report. Throughout, ``pre-specified'' means only that a dated written plan existed before the analysis it describes.
+
+\subsection{Building the test sets}
+Figure~\ref{fig:flow} shows the pipeline. A 1-s window is a seizure window only if it lies fully inside an annotation. Normal windows come from the same recording, at least 30 min before an onset and 10 min after an offset, with 60~s excluded at each recording edge; we draw up to five times as many candidates as seizure windows. \emph{Artefact screening} rejects a window if, in more than 25\% of channels, it is flat (peak-to-peak $<1~\mu$V), clipped, larger than 1500~$\mu$V peak-to-peak, or has more than half of its power above 40~Hz.
+
+\emph{Ambiguity filtering.} Hand-crafted features (band power, line length, Hjorth parameters, entropy, channel synchrony) are scaled per patient with the median and MAD, and each class median is a prototype. A window is dropped if it is closer to the other prototype than to its own, or (outlier cut) if its distance to its own prototype exceeds the class median plus $k$ MAD. The remaining windows are balanced per patient to the smaller class, either by a \emph{quality ranking} (distance to the other prototype minus distance to the own prototype) or at random.
+
+\begin{figure*}[t]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[node distance=3.5mm and 4mm, every node/.style={font=\scriptsize}, box/.style={draw,rounded corners=2pt,align=center,minimum height=8mm,text width=2.0cm,fill=blue!6}, dec/.style={draw,rounded corners=2pt,align=center,minimum height=8mm,text width=2.2cm,fill=orange!14}, outb/.style={draw,rounded corners=2pt,align=center,minimum height=8mm,text width=2.2cm,fill=green!10}, ar/.style={-{Latex[length=1.6mm]}}]
+\node[box] (a) {CHB-MIT\\20 patients\\(seizure files)};
+\node[box,right=of a] (b) {1-s windows\\seizure fully inside\\annotation};
+\node[box,right=of b] (c) {normal windows\\same file; 30 min /\\10 min margins};
+\node[box,right=of c] (d) {artefact\\screening};
+\node[dec,right=of d] (e) {ambiguity rule\\(label-aware)\\on/off};
+\node[dec,right=of e] (f) {outlier cut\\none / 2 / 3.5 / 5 MAD};
+\node[dec,below=of f] (g) {selection\\quality-ranked\\or random};
+\node[box,left=of g] (h) {balance\\classes\\per patient};
+\node[box,left=of h] (i) {8 settings\\(same candidate\\windows)};
+\node[box,left=of i] (j) {LOPO: train 19,\\test 1\\3 seeds};
+\node[outb,below=of j] (k) {RF, kNN, SVM,\\1-D CNN,\\1-feature LR};
+\node[outb,right=of k] (l) {balanced acc.,\\paired gap vs.\\random set};
+\node[outb,right=of l] (m) {pre-specified\\decision rules\\1, 2, 4};
+\draw[ar] (a)--(b); \draw[ar] (b)--(c); \draw[ar] (c)--(d); \draw[ar] (d)--(e); \draw[ar] (e)--(f); \draw[ar] (f)--(g);
+\draw[ar] (g)--(h); \draw[ar] (h)--(i); \draw[ar] (i)--(j); \draw[ar] (j)--(k); \draw[ar] (k)--(l); \draw[ar] (l)--(m);
+\end{tikzpicture}}
+\caption{Study pipeline. Blue boxes are fixed steps, orange boxes are the label-aware choices varied in the sweep, green boxes are the evaluation. All eight settings are drawn from the same candidate windows.}\label{fig:flow}
+\end{figure*}
+
+\subsection{Sweep settings and detectors}
+The sweep has eight settings: \texttt{rand} (artefact screening only, random balancing, the reference); \texttt{filt\_default} (ambiguity rule, 3.5~MAD, ranked; our reading of the base protocol); \texttt{rank\_only} (ranking, no ambiguity rule or outlier cut); \texttt{amb\_nomad\_best}, \texttt{mad2\_best} and \texttt{mad5\_best} (ambiguity rule with no cut, 2 or 5~MAD, ranked); and \texttt{amb\_mad35\_random} and \texttt{amb\_nomad\_random} (ambiguity rule, random choice among kept windows). The \texttt{filt\_default} and \texttt{rand} sets reproduce the window counts of the earlier matched study exactly, which the build step asserts.
+
+Detectors are a random forest \cite{breiman2001}, kNN, an SVM \cite{cortes1995} on the hand-crafted features, a 1-D CNN, and a logistic regression on a single feature (mean line length), which serves as a baseline. On the filtered and random sets we also trained a TCN-BiGRU, an SE-TCN-BiGRU and our multi-expert network (Table~\ref{tab:seven}). The hand-crafted features are standardised per patient with the mean and standard deviation of that patient's own selected windows, the test patient included. Because the selected windows are class-balanced, this step depends on the class mix; Section~\ref{sec:controls} reports a control that uses only training-patient statistics. In each fold one patient is the test set; two other patients, drawn per seed, set early stopping and the threshold. We use seeds 0, 1 and 2.
+
+\subsection{Measures and statistics}
+Sensitivity is $\mathrm{TP}/(\mathrm{TP}+\mathrm{FN})$, specificity $\mathrm{TN}/(\mathrm{TN}+\mathrm{FP})$, and balanced accuracy is their mean. For each setting and model we average seeds within a patient, then compare patients against \texttt{rand} with a two-sided Wilcoxon signed-rank test \cite{wilcoxon1945} and a 95\% percentile bootstrap interval \cite{efron1979}. The pre-specified rules are: (1) the gap to \texttt{rand} has a CI excluding 0 in at least 3 of 4 models for every plausible setting; (2) the spread across plausible settings exceeds 5 points in at least 2 models; (4) the one-feature baseline is within 3 points of the best model on \texttt{filt\_default}.
+
+\section{Results}
+\subsection{Filter-sensitivity sweep}
+Table~\ref{tab:sweep} and Fig.~\ref{fig:sweep} give balanced accuracy per setting. Against \texttt{rand}, \texttt{filt\_default} gains 7.9 (random forest), 10.0 (kNN), 9.5 (SVM) and 10.7 points (CNN), each with a 95\% CI excluding zero and 19--20 of 20 patients improving. Rule~1 holds. The six plausible settings differ little in the four models' scores: the spread exceeds 5 points in only one model (the CNN, which loses most when the ranking is replaced by random choice), so Rule~2 does not hold, and the conclusion is not an artefact of our guessed thresholds.
+
+\begin{table}[t]
+\caption{Mean balanced accuracy over 20 patients (\%), seeds averaged. LR = logistic regression on mean line length.}\label{tab:sweep}
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+Setting & RF & kNN & SVM & CNN & 1-feat.\ LR\\
+\midrule
+rand & 86.0 & 84.9 & 85.0 & 83.8 & 79.8\\
+rank\_only & 91.5 & 91.4 & 92.6 & 92.9 & 88.1\\
+amb\_nomad\_random & 91.7 & 91.7 & 91.5 & 87.6 & 87.9\\
+amb\_mad35\_random & 91.6 & 91.7 & 91.6 & 87.4 & 88.0\\
+mad2\_best & 94.0 & 94.8 & 94.4 & 93.9 & 93.0\\
+filt\_default & 93.9 & 94.9 & 94.5 & 94.5 & 93.2\\
+amb\_nomad\_best & 93.9 & 94.9 & 94.5 & 94.6 & 93.4\\
+mad5\_best & 93.9 & 95.1 & 94.5 & 94.3 & 93.4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig_sweep.pdf}
+\caption{Balanced accuracy for each test-set construction. The ambiguity rule is the main source of the gain over \texttt{rand}; the outlier cut (MAD2, default, MAD5) changes almost nothing.}\label{fig:sweep}
+\end{figure}
+
+Three observations follow. First, the ambiguity rule accounts for most of the gain: \texttt{amb\_nomad\_best} equals \texttt{filt\_default} within 0.1 point in every model. Second, ranking alone (\texttt{rank\_only}) gives 5.5--9.0 points over \texttt{rand}, and the ambiguity rule with random choice gives 3.5--6.8 points. Third, the one-feature baseline reaches 93.2\% on \texttt{filt\_default} against 94.9\% for the best model, so Rule~4 holds: a trivial detector comes within 1.7 points on the cleaned set, while on \texttt{rand} it trails the best model by 6.2 points.
+
+\subsection{Seven detectors on two balanced sets}
+Table~\ref{tab:seven} lists seven detectors on the filtered and random sets (the neural models were rerun for this paper with the same code and seeds). On the filtered set all models reach 93.6--94.9\%, with kNN highest and 1.3 points between best and worst, far below the 10--13 points of spread between patients. On the random set every model drops, by 7.9 to 12.2 points. We therefore do not rank the detectors.
+
+\emph{Longer training budget.} Because early stopping ended most runs within the first epochs, we tested in advance whether a larger budget helps: epoch cap 40$\to$120 and patience 8$\to$25, for the four neural models on both sets (20 patients, 3 seeds; the plan was dated before the run). None of the eight paired comparisons met the rule (CI above zero). Mean changes in balanced accuracy ranged from $-0.5$ to $+0.5$ points, every Holm-adjusted $p$ was 1.0, and no run reached the cap. The median best epoch was only 3 to 12, and a best epoch beyond 40 occurred in at most 8 of 60 runs per model and setting. A longer budget therefore does not explain, or close, the gap to the all-window results.
+
+\begin{table}[t]
+\caption{Seven detectors, 20 LOPO folds, mean over seeds (\%). $\pm$ is the population standard deviation (ddof 0) across folds.}\label{tab:seven}
+\centering\small\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Filtered set} & \multicolumn{2}{c}{Random set}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & BAcc & Sens & BAcc & Sens\\
+\midrule
+kNN & 94.9{\scriptsize$\pm$10.0} & 95.8 & 84.9{\scriptsize$\pm$10.7} & 84.9\\
+SVM & 94.5{\scriptsize$\pm$11.9} & 96.3 & 85.0{\scriptsize$\pm$11.5} & 86.8\\
+1-D CNN & 94.5{\scriptsize$\pm$10.4} & 92.6 & 83.8{\scriptsize$\pm$11.9} & 80.1\\
+SE-TCN-BiGRU & 94.0{\scriptsize$\pm$10.6} & 91.9 & 81.8{\scriptsize$\pm$11.7} & 79.1\\
+Multi-expert net & 94.0{\scriptsize$\pm$12.1} & 92.8 & 84.1{\scriptsize$\pm$11.0} & 84.4\\
+Random forest & 93.9{\scriptsize$\pm$13.4} & 96.1 & 86.0{\scriptsize$\pm$12.2} & 87.9\\
+TCN-BiGRU & 93.6{\scriptsize$\pm$10.4} & 91.4 & 82.3{\scriptsize$\pm$11.1} & 80.2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comparison with the base study}
+The base study reports 95.52--97.11\% balanced accuracy for the MLP and gated variants we list from its Table~13 (96.05--97.31\% for the gated variants over eight backbones). Table~\ref{tab:base} lists all five measures. Our filtered-set balanced accuracy and F1 are about 1--2 points below its gated variants and within 1 point of its ungated DenseNet201 baseline. Its specificity (94.39--97.87\%) and precision (95.38--98.29\%) are higher than ours (91.7--96.3\% and 93.7--96.1\%), whereas our classical models trade specificity for sensitivity. The thresholds, models and splits differ, we copied their numbers by hand, and we did not rerun their pipeline, so we make no claim to match, replicate or beat them. We state only that numbers in the same range appear once the test set is built in a similar label-aware way, and that a one-feature detector is within a few points of it.
+
+\begin{table}[t]
+\caption{Base study (its Table~13, balanced windows, 20 LOPO iterations) and our filtered and random sets (\%). Our values are means over 20 patients, seeds averaged. LR = logistic regression on mean line length.}\label{tab:base}
+\centering\scriptsize\setlength{\tabcolsep}{2.6pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+ & BAcc & F1 & Sens & Spec & Prec\\
+\midrule
+DenseNet201, MLP \cite{ahmad2026} & 95.52 & 95.65 & 96.66 & 94.39 & 95.38\\
+ResNet50, MLP+Gate \cite{ahmad2026} & 96.50 & 96.18 & 95.74 & 97.25 & 97.95\\
+DenseNet201, MLP+Gate \cite{ahmad2026} & 97.11 & 97.01 & 96.69 & 97.54 & 98.09\\
+Range, MLP+Gate, 8 backb.\ \cite{ahmad2026} & 96.05--97.31 & 95.57--97.25 & 94.77--97.10 & 95.57--97.87 & 96.95--98.29\\
+\midrule
+Ours, filtered: kNN & 94.9 & 95.2 & 95.8 & 93.9 & 94.9\\
+Ours, filtered: SVM & 94.5 & 95.2 & 96.3 & 92.7 & 94.5\\
+Ours, filtered: 1-D CNN & 94.5 & 93.8 & 92.6 & 96.3 & 96.1\\
+Ours, filtered: random forest & 93.9 & 94.7 & 96.1 & 91.7 & 94.0\\
+Ours, filtered: 1-feature LR & 93.2 & 93.2 & 92.9 & 93.5 & 93.7\\
+\midrule
+Ours, random: random forest & 86.0 & 86.6 & 87.9 & 84.2 & 85.9\\
+Ours, random: kNN & 84.9 & 84.9 & 84.9 & 84.9 & 85.7\\
+Ours, random: 1-feature LR & 79.8 & 81.3 & 86.0 & 73.5 & 78.3\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Realistic all-window data}
+For context, our earlier all-window LOPO study kept every window of every recording (seizure share about 0.4\%). Across 24 patients and seven models the mean AUROC was 0.879 but the mean balanced accuracy at the validation-chosen threshold was 0.724. About 75\% of the variance in balanced accuracy was between patients. Two groups stand out. For chb15, chb20, chb08, chb17 and chb16, AUROC is 0.78--0.88 but sensitivity is only 0.03--0.35: the ranking works and the threshold does not transfer. For chb14, chb06, chb12 and chb13, AUROC is only 0.54--0.66, and no threshold can fix that.
+
+\subsection{Pre-specified check: a label-free operating point}
+Because the first group ranks well, we tested whether a rule that uses no test labels can recover sensitivity. We fixed the analysis in writing before running it (a dated plan; it has no external timestamp). Four detectors (random forest, kNN, SVM, 1-D CNN) were trained on all windows of 24 patients with three seeds, and their validation and test scores were saved. R1 is the threshold chosen on the two validation patients. R4 flags the top $c\times$ the training prevalence of the test patient's own scores, with $c$ chosen from $\{1,2,3,4,6\}$ by balanced accuracy on the validation patients only. The success rule was: the bootstrap CI of the paired balanced-accuracy difference excludes zero, and false positives per hour (FP/h) are not larger than under R1.
+
+Table~\ref{tab:thr} shows that R4 raises balanced accuracy for all four detectors by 5.0 to 5.9 points, with CIs excluding zero and 17 to 19 of 24 patients improving. Judged by mean FP/h, only kNN and the CNN meet the full rule. For the random forest FP/h rises from 11.0 to 14.9, and for the SVM it rises marginally (14.85 to 15.01), so by our own rule these two fail. The two passes rest on a few patients: under R1 the kNN gives 304.5 FP/h for chb05 and the CNN gives 175.5 FP/h for chb17. The median patient gets more false positives under R4 for every detector (median FP/h 2.3 to 5.7 under R1 and 14.8 to 15.9 under R4), and R4 raises FP/h for 17 to 20 of the 24 patients. We therefore do not regard the false-alarm condition as met for the typical patient by any detector. The gain comes from higher sensitivity (about 0.09 to 0.12), not from fewer false alarms.
+
+\begin{table}[t]
+\caption{R1 vs R4 on all windows, 24 patients, 3 seeds. $\Delta$ = paired balanced-accuracy difference with 95\% bootstrap CI; Impr. = patients improved. FP/h = window-level false positives per hour, as mean and median over patients (R1$\to$R4). The last column is the pre-specified rule applied to the mean; by the median no detector meets it.}\label{tab:thr}
+\centering\scriptsize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{lcccccc}
+\toprule
+Model & BAcc R1$\to$R4 & $\Delta$ [CI] & Impr. & Mean FP/h & Median FP/h & Rule (mean)\\
+\midrule
+kNN & .705$\to$.755 & +.050 [+.030,+.072] & 19 & 23.8$\to$14.5 & 5.7$\to$15.2 & pass\\
+1-D CNN & .723$\to$.776 & +.053 [+.005,+.092] & 19 & 15.6$\to$14.5 & 2.3$\to$15.4 & pass\\
+Random forest & .722$\to$.781 & +.059 [+.032,+.089] & 19 & 11.0$\to$14.9 & 4.1$\to$14.8 & fail\\
+SVM & .721$\to$.777 & +.056 [+.029,+.086] & 17 & 14.85$\to$15.01 & 5.2$\to$15.9 & fail\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three limits apply. First, the chosen $c$ was 6 in 60 to 66 of 72 folds for every model, so the grid edge is binding; the plan forbids extending the grid, so we cannot say what a larger $c$ would give. Second, R4 assumes that the test patient has about as many seizures as the training average or more, and would raise false alarms for a patient with very few. Third, pooled window-level precision stays low (0.05 to 0.09) and pooled F1 is 0.08 to 0.16, so none of these detectors is clinically usable at the window level. Validation and test AUPRC correlate only weakly (0.11), so a two-patient validation set is a poor guide for choosing $c$. \emph{Smoothing and a wider grid.} A second pre-specified step (no retraining, same saved scores) smoothed each patient's scores with a moving mean over 1, 3, 5 or 9 neighbouring windows of the same file and widened the grid of $c$ to $\{1,2,3,4,6,8,12,16\}$, both chosen on validation patients only. Mean balanced accuracy rose from 0.755--0.781 (R4) to 0.818--0.845 for the four detectors, with CIs excluding zero (+4.0 to +6.9 points; 19 to 22 of 24 patients improving). Our primary rule also required no increase in FP/h, and it failed for all four detectors: FP/h roughly doubled (for example 14.5 to 33.8 for the CNN, 14.9 to 23.7 for the random forest), so the hypothesis is not supported. The widened grid alone doubled FP/h; smoothing reduced it again but not below R4. Smoothing raised AUROC on the four patients with poor ranking only slightly (0.57--0.72 to 0.61--0.74, and it fell for the SVM). The window~9 and $c{=}16$ limits were chosen in most folds, so both grid edges are binding. Balanced accuracy rewards flagging more windows at a 0.4\% seizure share, so we read this gain as a trade of false alarms for sensitivity, not as better detection; event-level scoring follows below.
+
+\emph{Ranking-failure patients.} A descriptive look at chb14, chb06, chb12 and chb13 (test labels used only to describe, not to tune) showed that each has a single feature that separates its own seizures (best single-feature AUROC 0.87--0.95), whereas the features that work for other patients point the wrong way for chb14 (AUROC 0.27--0.34) or carry no signal for the others. Their seizure signature differs from the pooled signature. We then pre-specified a label-free, direction-free score: the distance of each window from the patient's own median in robust-standardised feature space, mixed with the model score by a weight chosen on the validation patients. It did not improve the pooled result: balanced accuracy changed by $-1.6$ to $+0.0$ points against the smoothed rule for the four detectors, with no CI above zero, so the hypothesis is not supported (0 of 4). The score alone did rank some of these patients well (AUROC 0.99 for chb14, against 0.52--0.82 for the models; 0.61--0.75 for the other three), but the two validation patients did not tell the selection when to trust it, and it was chosen with a nonzero weight in only about half of the folds. With four patients we draw no inference. Closing this gap seems to need patient-specific labelled data, which we did not test.
+
+\emph{Event-level scoring, ensemble and few-shot calibration.} We merged flagged windows less than 30~s apart into events and counted a seizure as detected if any predicted event overlapped it. Averaged over 24 patients, R1 gave event sensitivity of 0.66--0.73 at 3.1--4.4 false events per hour, R4 gave 0.74--0.79 at 6.0--7.6, and the smoothed rule gave 0.74--0.83 at 2.4--4.0. Smoothing therefore cut false events by about half against R4 while keeping its sensitivity, which window-level FP/h did not show; the rates remain far above what a monitoring system could tolerate. A pre-specified four-model ensemble (mean of the models' per-patient score ranks) did not beat the single models: differences against them ranged from $-1.9$ to $+0.8$ points, no CI was above zero with a non-increased FP/h (0 of 4). A pre-specified few-shot variant, in which one labelled seizure per patient (the first, in recording order) trained a per-patient logistic regression that was mixed with the model score and tested on the rest of the recording, changed balanced accuracy by $+0.1$ to $+1.0$ points with CIs spanning zero (0 of 4 models; all 24 patients had a second seizure). We report these as non-supporting results.
+
+\emph{Patient-similarity routing.} Our last attempt at a model change weighted each training patient by the resemblance of its unlabeled recording (per-patient median and log-spread of every feature) to the test patient's, with weights spanning about a sixfold range, and trained a random forest on the weighted windows. On identical splits and seeds, against the same forest with uniform weights, balanced accuracy changed by $-0.001$ (95\% CI $-0.004$ to $+0.002$, 10 of 24 patients improving, FP/h 28.6 to 28.3), so the hypothesis is not supported. AUROC was 0.915 (uniform) and 0.914 (routed), and unchanged for the four ranking-failure patients (e.g.\ chb12 0.743 and 0.737). Baseline resemblance between recordings therefore did not predict which training patients' seizures resemble the test patient's. Pooled window-level precision stayed at 0.06 and event sensitivity at 0.78 with 2.4 to 2.5 false events per hour for both versions.
+
+An earlier post-hoc check on a simplified multi-expert model (NT-Lite) with a fixed $c{=}3$ gave a similar gain (+3.7 points) and motivated this test, but we do not report it as evidence.
+
+\subsection{Controls added after an internal audit}\label{sec:controls}
+[In progress. Two controls are running: (i) standardising the hand-crafted features with training-patient statistics only, and (ii) excluding chb01 and chb21 from each other's training and validation sets. Their plan and partial outputs are in \texttt{seizure\_audit/runs}. Seed-0 results so far keep a filtered-minus-random gap of 7.7--14.8 points for all four classical detectors, but the one-feature baseline falls from 93.1\% to 87.6\% on the filtered set. This subsection will be replaced by the final seed-averaged results.]
+
+\section{Discussion}
+\textbf{The test set matters more than the model.} Replacing the label-aware ambiguity rule by random selection costs every model 8--11 points on the same candidate windows. The detectors differ by about one point on the filtered sets, and a one-feature baseline is within 1.7 points.
+
+\textbf{Why the filter makes the task easy.} The ambiguity rule removes windows near the class boundary in the same feature space that the classifiers use, and it is applied to the test patient's windows as well. On the filtered set, 3 (CNN) to 7 (random forest, kNN) of the 20 folds reach 100\% balanced accuracy, against none on the random set, which points to a near-trivial test set and not to perfect detection.
+
+\textbf{What this does not show.} It does not show that the base method is weak or inflated: it may use a stricter or different cleaning, and its authors control patient leakage. It also does not show that our models would behave the same on its image-based experts. It shows that a balanced, cleaned test set is a different task from detection in continuous recordings, and that the cleaning thresholds, which the base study does not give, drive much of the score.
+
+\textbf{Recommendations.} (1) State every numeric threshold of the cleaning pipeline and release the list of cleaned windows. (2) Report the same models on an unfiltered balanced set and on all windows of held-out patients. (3) Report per-patient results and a trivial baseline. (4) Add event-level scoring and false alarms per hour \cite{beniczky2018,dan2025szcore}.
+
+\section{Limitations}
+(1) The matching is approximate: the thresholds and the validation split are ours. (2) The cleaning uses labels and is applied to test windows by design; this makes the filtered set easier. (3) No significance test against the base study is possible because only its means are available. (4) One dataset and 20 patients; patients are not independent samples from a population. (5) Four models were used in the sweep; the three neural models in the seven-model table were run separately on two settings only. (6) The threshold and smoothing checks cover four classical or shallow models at window level, its grid ceiling was binding, and the plans were deposited externally only after the analyses (Section III-A). (7) Focal loss, domain adaptation and other training changes \cite{lin2017} were not explored. (8) \texttt{chb01} and \texttt{chb21} come from one individual; a variant that excludes one when testing the other has not been run.
+
+\section{Data and Ethics}
+CHB-MIT is a public, de-identified database distributed through PhysioNet \cite{goldberger2000}. We used it as released and collected no new recordings. File integrity was verified against the SHA-256 checksums published with CHB-MIT v1.0.0: 851 of the 856 files listed in the PhysioNet checksum file were present in our copy and all 851 matched; the five absent files are metadata (RECORDS, RECORDS-WITH-SEIZURES, SUBJECT-INFO, ANNOTATORS and a PDF). Nothing here is clinical validation: a detector tested only on balanced windows has not been shown to work in continuous monitoring.
+
+\section{Conclusion}
+In a sweep of eight test-set constructions on 20 CHB-MIT patients, the label-aware ambiguity filter raised balanced accuracy by 7.9--10.7 points over random selection for every detector, while the choice among four detectors changed scores by about one point and a one-feature baseline came within 1.7 points. High balanced accuracy on cleaned balanced windows is therefore weak evidence about detection quality. Future work should add event-level scoring, evaluate richer patient-specific adaptation than our few-shot logistic regression, and extend the threshold grids that were binding.
+
+\section*{Reproducibility}
+The sweep builder uses fixed seeds (candidate windows: seed 0; models: seeds 0, 1, 2), the build step asserts that \texttt{rand} and \texttt{filt\_default} reproduce the earlier window counts, and each run is logged as one JSON line. The seven written analysis plans, their SHA-256 hashes and a disclosure of deviations are in the OSF registration \osflink, made after the analyses. GPU training is not fully deterministic, so a rerun may differ slightly for the neural models.
+
+\section*{Declaration on AI Assistance}
+An AI assistant (Claude) helped to write code, run experiments and draft this text. The authors designed the study, must check the numbers against the logged results, and are responsible for the content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
