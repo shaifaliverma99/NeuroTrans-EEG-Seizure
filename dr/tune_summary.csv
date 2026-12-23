@@ -1,0 +1,16 @@
+model,variant,lr,seed,val_qwk_best,best_epoch,final_epoch_val_qwk,train_seconds
+mobilenetv3_large_100,ben,0.0001,0,0.8848,14,0.8848,59
+mobilenetv3_large_100,ben,0.0003,0,0.8834,11,0.8831,59
+mobilenetv3_large_100,ben,0.001,0,0.9057,12,0.9011,62
+mobilenetv3_large_100,clahe_ben,0.0001,0,0.8889,14,0.8889,59
+mobilenetv3_large_100,clahe_ben,0.0003,0,0.9101,12,0.9081,59
+mobilenetv3_large_100,clahe_ben,0.001,0,0.9099,5,0.9023,59
+mobilenetv3_large_100,clahe,0.0001,0,0.896,7,0.8854,59
+mobilenetv3_large_100,clahe,0.0003,0,0.9033,10,0.8958,59
+mobilenetv3_large_100,clahe,0.001,0,0.9046,10,0.8957,59
+mobilenetv3_large_100,crop,0.0001,0,0.8832,7,0.8746,59
+mobilenetv3_large_100,crop,0.0003,0,0.8938,11,0.8885,59
+mobilenetv3_large_100,crop,0.001,0,0.911,9,0.9089,59
+mobilenetv3_large_100,raw,0.0001,0,0.8866,13,0.8803,59
+mobilenetv3_large_100,raw,0.0003,0,0.8969,11,0.8965,59
+mobilenetv3_large_100,raw,0.001,0,0.9091,11,0.9042,59
