@@ -1,0 +1,9 @@
+{
+ "mobilenetv3_large_100": {
+  "ben": 0.001,
+  "clahe": 0.0003,
+  "clahe_ben": 0.0003,
+  "crop": 0.001,
+  "raw": 0.001
+ }
+}
