@@ -6,3 +6,4 @@ runs_smoke/
 tune/
 logs/
 analysis/
+analysis_rqc*/
