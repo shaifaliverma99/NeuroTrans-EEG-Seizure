@@ -29,7 +29,11 @@ if os.path.exists(f"{outdir}/{tag}.json") and not a.force:
     print("exists, skipping", tag); sys.exit(0)
 torch.manual_seed(a.seed); np.random.seed(a.seed); dev = "cuda"
 A = np.load(f"{a.data}/cache/aptos_{a.variant}_{a.size}.npz")
-split = A["split"]; tr, va = split == "train", split == "val"
+split = A["split"].copy()
+import csv  # near-copies of a training photo that sit in val/test are excluded (see nearcopy_filter.py)
+_ex = {r["md5_excluded"] for r in csv.DictReader(open(f"{a.data}/manifests/aptos_nearcopy_excluded.csv"))}
+split[np.isin(A["md5"], list(_ex))] = "excluded"
+tr, va = split == "train", split == "val"
 Xtr, ytr = A["images"][tr], A["labels"][tr].copy(); Xva, yva = A["images"][va], A["labels"][va]
 if not a.tune_only: te = split == "test"; Xte, yte = A["images"][te], A["labels"][te]; I = np.load(f"{a.data}/cache/idrid_{a.variant}_{a.size}.npz")
 if a.shuffle_labels: np.random.default_rng(a.seed).shuffle(ytr)
