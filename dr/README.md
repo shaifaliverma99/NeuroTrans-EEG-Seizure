@@ -1,6 +1,6 @@
 # dr/ : DR grading study (M.Tech)
 
-**Authors:** Shaifali Verma and Shailendra Narayan Singh, Dept. of Computer Science and Engineering, Graphic Era (Deemed to be) University, Dehradun, India. Contact details are in `paper/authors_block.tex`.
+**Authors:** Shaifali Verma and Shailendra Narayan Singh, Dept. of Computer Science and Engineering, Graphic Era (Deemed to be) University, Dehradun, India. Contact details are in `paper/authors_block.tex`, which both paper skeletons (`paper/paper1`, `paper/paper2`) include.
 
 See PROBLEM.md (framing) and PREREG.md (analysis plan, fixed before running).
 Next: dataset loaders with patient-level splits, QWK evaluation, baseline training.
