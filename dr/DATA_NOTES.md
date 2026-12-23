@@ -21,3 +21,14 @@ sngsfydy/aptos (APTOS), amin-nejad/idrid-disease-grading (IDRiD grading, CC-BY-4
 * Mask set vs grading set: by pixel MAD (re-encodes ~0; distinct eyes median ~6.3), 61/81 are the same photo as a grading image,
   14 ambiguous (MAD 3-10), 6 no match. RQ-C uses only the 61 confirmed (60 survive de-duplication); ambiguous ones are excluded.
   Small n: report lesion-overlap results with bootstrap CIs and no strong claims.
+
+## Follow-up resolutions (2026-12-24)
+* IDRiD duplicates / label conflicts: a second, independent third-party copy that keeps the original folder layout and label CSVs
+  (MahsaTorki/IDRiD_Dataset, B. Disease Grading) contains the SAME 6 exact-duplicate image pairs and the SAME 3 pairs with conflicting grades
+  (one conflicting pair spans the official train and test folders). So these are in the data as distributed, not an artefact of the first mirror.
+  Only the official IEEE DataPort copy (needs an account) can confirm that those copies are faithful. Handling unchanged: conflicting pairs dropped, redundant copies dropped.
+* Lesion analysis sample: the 81 mask images are all usable for RQ-C (the models never trained on IDRiD, so overlap with the grading set is irrelevant for that question);
+  results with n=81 are in analysis_rqc_81/ (the n=60 run in analysis_rqc/ is kept for reference).
+* Second external dataset: DDR grading TEST split (third-party mirror ctmedtech/DDR-dataset, CC-BY-4.0 listed on the mirror): 4105 listed, 346 ungradable (class 5) removed,
+  34 redundant exact duplicates removed (no label conflicts), 0 near-copies of APTOS images (pixel MAD<1) -> n=3725 (grades 0-4: 1846/189/1344/71/275; majority-class accuracy 0.496).
+  Never used for training, tuning or selection. Labels were not independently verified against the original release.

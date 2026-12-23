@@ -1,0 +1,18 @@
+\begin{tabular}{llcccc}
+\toprule
+Model & Precision & Size (MB) & APTOS QWK & IDRiD QWK & Latency (ms) \\
+\midrule
+MobileNetV3-L & fp32 & 16.04 & 0.890 & 0.738 & 12.33 \\
+MobileNetV3-L & fp16 & 8.02 & 0.893 & 0.735 & 3.98$^{\S}$ \\
+MobileNetV3-L & int8(percentile+conv) & 4.48 & 0.464 & 0.402 & 25.36 \\
+Hybrid & fp32 & 5.82 & 0.897 & 0.728 & 22.06 \\
+Hybrid & fp16 & 2.91 & 0.897 & 0.730 & 4.3$^{\S}$ \\
+Hybrid & int8(minmax+conv) & 3.73 & 0.418 & 0.269 & 27.94 \\
+ResNet-50 & fp32 & 89.64 & 0.887 & 0.712 & 190.74 \\
+ResNet-50 & fp16 & 44.82 & 0.887 & 0.713 & 3.8$^{\S}$ \\
+ResNet-50 & int8(percentile+all) & 22.91 & 0.858 & 0.697 & 56.03 \\
+ViT-S/16 & fp32 & 83.32 & 0.875 & 0.708 & 271.2 \\
+ViT-S/16 & fp16 & 41.66 & 0.875 & 0.708 & 3.8$^{\S}$ \\
+ViT-S/16 & int8(percentile+conv) & 82.53 & 0.892 & 0.697 & 299.8 \\
+\bottomrule
+\end{tabular}

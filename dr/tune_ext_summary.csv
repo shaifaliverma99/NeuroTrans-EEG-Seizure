@@ -1,0 +1,10 @@
+model,variant,selected_lr,val_qwk_selected,ext_lr,val_qwk_ext,delta
+mobilenetv3_large_100,ben,0.001,0.9057,0.003,0.8947,-0.011
+mobilenetv3_large_100,crop,0.001,0.911,0.003,0.8844,-0.0266
+mobilenetv3_large_100,raw,0.001,0.9091,0.003,0.9024,-0.0067
+resnet50,ben,0.001,0.9177,0.003,0.9127,-0.005
+resnet50,raw,0.001,0.9192,0.003,0.9035,-0.0157
+vit_small_patch16_224,clahe_ben,0.0001,0.9187,3e-05,0.9184,-0.0003
+vit_small_patch16_224,clahe,0.0001,0.9187,3e-05,0.9141,-0.0046
+vit_small_patch16_224,crop,0.0001,0.8982,3e-05,0.8958,-0.0024
+vit_small_patch16_224,raw,0.0001,0.9028,3e-05,0.92,0.0172
