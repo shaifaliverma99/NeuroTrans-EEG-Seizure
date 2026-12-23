@@ -71,9 +71,9 @@ class Expl:
         self.m = timm.create_model(name, pretrained=False, num_classes=5, **kw); self.m.load_state_dict(torch.load(path, map_location="cpu")); self.m.to(dev).eval()
         cfg = self.m.pretrained_cfg; self.mean = torch.tensor(cfg["mean"], device=dev).view(1, 3, 1, 1); self.std = torch.tensor(cfg["std"], device=dev).view(1, 3, 1, 1)
         self.vit = "vit" in name; layer = self.m.blocks[-1].norm1 if self.vit else (self.m.layer4 if "resnet" in name else self.m.blocks[-1])
-        layer.register_forward_hook(self._fh); self.attns = []
+        layer.register_forward_hook(self._fh); self.attns = []; self.cap = False   # attention is stored ONLY while computing rollout
         if self.vit:
-            for blk in self.m.blocks: blk.attn.fused_attn = False; blk.attn.attn_drop.register_forward_hook(lambda mod, i, o: self.attns.append(i[0].detach()))
+            for blk in self.m.blocks: blk.attn.fused_attn = False; blk.attn.attn_drop.register_forward_hook(lambda mod, i, o: self.attns.append(i[0].detach()) if self.cap else None)
     def _fh(self, mod, inp, out):
         self.act = out
         if out.requires_grad: out.register_hook(lambda g: setattr(self, "grad", g))
@@ -82,7 +82,7 @@ class Expl:
         if self.vit: n = int((t.shape[1] - 1) ** .5); return t[0, 1:].reshape(n, n, -1).permute(2, 0, 1)
         return t[0]
     @torch.no_grad()
-    def predict(self, X): return torch.cat([self.m(self.inp(X[i:i + 64])).float().cpu() for i in range(0, len(X), 64)]).numpy()
+    def predict(self, X): return torch.cat([self.m(self.inp(X[i:i + 32])).float().cpu() for i in range(0, len(X), 32)]).numpy()
     def gradcampp(self, xb):
         self.m.zero_grad(set_to_none=True); self.attns.clear(); out = self.m(self.inp(xb[None])); cls = int(out.argmax(1)); out[0, cls].backward()
         A, G = self.feat(self.act.detach()), self.feat(self.grad.detach()); g2, g3 = G ** 2, G ** 3
@@ -90,7 +90,7 @@ class Expl:
         return torch.relu((w[:, None, None] * A).sum(0)).cpu().numpy(), cls
     @torch.no_grad()
     def rollout(self, xb):
-        self.attns.clear(); self.m(self.inp(xb[None])); N = self.attns[0].shape[-1]; R = torch.eye(N, device=dev)
+        self.attns.clear(); self.cap = True; self.m(self.inp(xb[None])); self.cap = False; N = self.attns[0].shape[-1]; R = torch.eye(N, device=dev)
         for A in self.attns: x = A[0].mean(0) + torch.eye(N, device=dev); R = (x / x.sum(-1, keepdim=True)) @ R
         n = int((N - 1) ** .5); return R[0, 1:].reshape(n, n).cpu().numpy()
 

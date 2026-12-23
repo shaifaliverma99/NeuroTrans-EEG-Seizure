@@ -19,9 +19,10 @@ import matplotlib.pyplot as plt
 ap = argparse.ArgumentParser()
 ap.add_argument("--runs", default="runs"); ap.add_argument("--out", default="analysis")
 ap.add_argument("--B", type=int, default=2000); ap.add_argument("--expect", type=int, default=75)
+ap.add_argument("--ref", default="raw", help="reference variant for the variant-effect comparisons; PRE-REGISTERED = raw, anything else is exploratory")
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
-VARIANTS = ["raw", "crop", "clahe", "ben", "clahe_ben"]; NONRAW = VARIANTS[1:]
+VARIANTS = ["raw", "crop", "clahe", "ben", "clahe_ben"]; REF = a.ref; NONRAW = [v for v in VARIANTS if v != REF]
 MODELS = ["mobilenetv3_large_100", "resnet50", "vit_small_patch16_224"]
 MNAME = {"mobilenetv3_large_100": "MobileNetV3-L", "resnet50": "ResNet-50", "vit_small_patch16_224": "ViT-S/16"}
 METRICS = ["qwk", "macro_f1", "acc", "ref_auc", "ref_recall"]
@@ -103,7 +104,7 @@ for m in models:
     for name, pt_fn, bt_fn in ENDP:
         rows = []
         for v in NONRAW:
-            dseed = pt_fn(m, v) - pt_fn(m, "raw"); db = bt_fn(m, v) - bt_fn(m, "raw"); lo, hi = ci(db)
+            dseed = pt_fn(m, v) - pt_fn(m, REF); db = bt_fn(m, v) - bt_fn(m, REF); lo, hi = ci(db)
             p = min(1., 2 * (min((db <= 0).sum(), (db >= 0).sum()) + 1) / (len(db) + 1))
             se = dseed.std(ddof=1) / np.sqrt(len(dseed)); tq = tdist.ppf(.975, len(dseed) - 1)
             rows.append(dict(model=m, endpoint=name, variant=v, delta=dseed.mean(), ci_lo=lo, ci_hi=hi, p_uncorrected=p,
@@ -158,8 +159,8 @@ for ax, m in zip(np.atleast_1d(axs), models):
         ax.hlines(y + .12, r["ci_lo"], r["ci_hi"], color=COL[v], lw=3); ax.hlines(y - .12, r["seed_lo"], r["seed_hi"], color=COL[v], lw=1.2)
         ax.plot(r["delta"], y, MK[v], color=COL[v], ms=6, mec="white", mew=1, zorder=3)
     ax.axvline(0, color=INK2, lw=1); ax.set_yticks(range(len(NONRAW), 0, -1)); ax.set_yticklabels(NONRAW if ax is np.atleast_1d(axs)[0] else []); ax.set_title(MNAME[m], loc="left", fontsize=10)
-    ax.set_xlabel("change in QWK drop vs raw"); ax.grid(axis="y", visible=False)
-fig.text(.01, -.12, "Thick bar: 95% image-bootstrap CI (pre-registered). Thin bar: seed-level 95% t-interval (added). Negative = smaller domain-shift drop than raw.", fontsize=7.5, color=INK2); save(fig, "fig3_variant_effect_on_drop")
+    ax.set_xlabel(f"change in QWK drop vs {REF}"); ax.grid(axis="y", visible=False)
+fig.text(.01, -.12, "Thick bar: 95% image-bootstrap CI (pre-registered). Thin bar: seed-level 95% t-interval (added). Negative = smaller domain-shift drop than " + REF + ".", fontsize=7.5, color=INK2); save(fig, "fig3_variant_effect_on_drop")
 fig, axs = plt.subplots(1, len(models), figsize=(9.5, 2.9), sharey=True)
 for ax, m in zip(np.atleast_1d(axs), models):
     for v in VARIANTS:
@@ -186,12 +187,12 @@ for m in models:
 allmean = np.mean([drop[k].mean() for k in drop]); lo, hi = ci(np.mean([bdrop[k] for k in bdrop], 0))
 P(f"\nAverage drop over all 15 cells: **{allmean:.3f}** (95% CI of the average {lo:.3f} to {hi:.3f}). " + ("Every cell shows a positive drop." if all(drop[k].mean() > 0 for k in drop) else "Not every cell shows a positive drop."))
 P("\n## Do preprocessing variants differ from raw beyond noise?\n")
-P("PRIMARY endpoint = change in QWK drop vs raw (negative = better transfer). 'Distinguishable' needs image-CI and seed-level CI both excluding 0 and Holm p < .05 (primary).\n")
+P(("PRE-REGISTERED reference (raw). " if REF == "raw" else f"EXPLORATORY reference = {REF} (NOT pre-registered; the pre-registered comparison is vs raw). ") + "PRIMARY-labelled endpoint = change in QWK drop vs the reference (negative = better transfer). 'Distinguishable' needs image-CI and seed-level CI both excluding 0 and Holm p < .05 (primary).\n")
 P("| model | endpoint | variant | delta | 95% image CI | p | p Holm | seed-level 95% CI | seeds delta>0 | distinguishable |"); P("|---|---|---|---|---|---|---|---|---|---|")
 for r in eff: P(f"| {MNAME[r['model']]} | {r['endpoint']} | {r['variant']} | {r['delta']:+.3f} | [{r['ci_lo']:+.3f}, {r['ci_hi']:+.3f}] | {r['p_uncorrected']:.3f} | {r['p_holm']:.3f} | [{r['seed_lo']:+.3f}, {r['seed_hi']:+.3f}] | {r['n_pos']}/{r['n']} | {'YES' if r['distinguishable'] else 'no'} |")
 prim = [r for r in eff if "PRIMARY" in r["endpoint"]]; yes = [r for r in prim if r["distinguishable"]]
-P(f"\n**Primary endpoint result: {len(yes)} of {len(prim)} variant-vs-raw comparisons are distinguishable from noise.** " +
-  ("; ".join(f"{MNAME[r['model']]} {r['variant']} ({r['delta']:+.3f})" for r in yes) if yes else "No preprocessing variant changes the domain-shift drop detectably; report this as a null result (H-A predicted no reduction)."))
+P(f"\n**Primary endpoint result: {len(yes)} of {len(prim)} variant-vs-{REF} comparisons are distinguishable from noise.** " +
+  ("; ".join(f"{MNAME[r['model']]} {r['variant']} ({r['delta']:+.3f})" for r in yes) if yes else "No variant changes the domain-shift drop detectably relative to the reference."))
 sec = [r for r in eff if "PRIMARY" not in r["endpoint"] and r["distinguishable"]]
 P(f"Secondary (exploratory, uncorrected across endpoints): {len(sec)} of {len(eff) - len(prim)} comparisons distinguishable" + (": " + "; ".join(f"{MNAME[r['model']]} {r['variant']} {r['endpoint'].split()[0]} ({r['delta']:+.3f})" for r in sec) if sec else "."))
 P("\n## Artifacts ready for the paper (in `dr/analysis/`)\n")

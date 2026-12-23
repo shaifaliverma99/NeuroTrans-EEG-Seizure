@@ -5,5 +5,4 @@ runs/
 runs_smoke/
 tune/
 logs/
-analysis/
-analysis_rqc*/
+analysis_rqc_interim/
