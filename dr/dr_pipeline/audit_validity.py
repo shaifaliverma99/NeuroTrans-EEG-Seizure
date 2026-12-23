@@ -35,7 +35,7 @@ chk("APTOS: no re-encoded copy of one photo spans splits after exclusion (pixel 
 chk(None, None, f"{len(band)} cross-split pairs with MAD 1-3 are look-alike different eyes (visually inspected samples), not copies; copies not caught: re-cropped/rescaled versions")
 # tuning never touched test / IDRiD
 tf = glob.glob("tune/*.json")
-chk("Tuning: 45 cells, none contains test or IDRiD metrics", len(tf) == 45 and not any(k in json.load(open(f)) for f in tf for k in ("test", "external_idrid")), f"{len(tf)} files")
+chk("Tuning: 69 cells (45 pre-registered + 15 hybrid + 9 edge-LR sensitivity), none contains test or IDRiD metrics", len(tf) == 69 and not any(k in json.load(open(f)) for f in tf for k in ("test", "external_idrid")), f"{len(tf)} files")
 code = open("dr_pipeline/train.py").read()
 chk("Code: test split + IDRiD only loaded when NOT --tune_only", bool(re.search(r"if not a\.tune_only: te = .*IDRiD|if not a\.tune_only: te = .*I = np\.load", code, re.S)) and code.count("idrid_") == 1)
 chk("Code: class weights computed from training labels only", "cw = torch.tensor(len(ytr)" in code and "bincount(ytr" in code)

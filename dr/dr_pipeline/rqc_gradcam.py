@@ -26,6 +26,7 @@ import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 
 ap = argparse.ArgumentParser(); ap.add_argument("--runs", default="runs"); ap.add_argument("--data", default="data")
 ap.add_argument("--out", default="analysis_rqc"); ap.add_argument("--B", type=int, default=5000); ap.add_argument("--size", type=int, default=384)
+ap.add_argument("--all_masks", action="store_true", help="use all mask images (models never trained on IDRiD, so grading-set overlap is irrelevant for RQ-C)")
 a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); dev = "cuda"; SZ = a.size
 RE = re.compile(r"^(?P<m>.+?)_(?P<v>raw|crop|clahe_ben|clahe|ben)_lr(?P<lr>[0-9.e+-]+)_s(?P<s>\d+)_best\.pt$")
 MNAME = {"mobilenetv3_large_100": "MobileNetV3-L", "resnet50": "ResNet-50", "vit_small_patch16_224": "ViT-S/16"}
@@ -39,8 +40,8 @@ keep = {i: r["grading_md5"] for i, r in lm.items() if r["match"] == "same_photo"
 LS = []
 for f in sorted(glob.glob(f"{a.data}/idrid_lesions/*.parquet")):
     for r in pq.read_table(f).to_pylist():
-        if r["image_id"] in keep:
-            LS.append(dict(id=r["image_id"], md5=keep[r["image_id"]], grade=int(man[keep[r["image_id"]]]["label"]),
+        if r["image_id"] in keep or a.all_masks:
+            LS.append(dict(id=r["image_id"], md5=keep.get(r["image_id"], ""), grade=int(man[keep[r["image_id"]]]["label"]) if r["image_id"] in keep else -1,
                            img=cv2.cvtColor(dec(r["image"]["bytes"]), cv2.COLOR_BGR2RGB),
                            masks={k: ((dec(r[f"mask_{k}"]["bytes"], True) > 0).astype(np.float32) if r.get(f"mask_{k}") else None) for k in LES + ["OD"]}))
 print(f"{len(LS)} lesion images", flush=True)
@@ -129,7 +130,7 @@ for c in cells:
     m, v = c["model"], c["variant"]; ex = Expl(m, c["path"]); res = json.load(open(f"{c['path'][:-8]}.json")); z = np.load(f"{c['path'][:-8]}_logits.npz")
     C = np.load(f"{a.data}/cache/idrid_{v}_{SZ}.npz"); lp = ex.predict(C["images"]); agree_cache = float((lp.argmax(1) == z["ext"].argmax(1)).mean())
     X = np.stack([p[0] for p in PREP[v]]); lsp = ex.predict(X); idx = {h: i for i, h in enumerate(C["md5"])}
-    agree_twin = float(np.mean([lsp[i].argmax() == lp[idx[it["md5"]]].argmax() for i, it in enumerate(LS)]))
+    agree_twin = float(np.mean([lsp[i].argmax() == lp[idx[it["md5"]]].argmax() for i, it in enumerate(LS) if it["md5"]]))
     parity.append(dict(tag=c["tag"], agree_cache_vs_saved_logits=agree_cache, agree_lesion_copy_vs_twin=agree_twin, idrid_qwk=res["external_idrid"]["qwk"]))
     for i, it in enumerate(LS):
         x, mm, fg = PREP[v][i]; rg = ring(fg); cam, cls = ex.gradcampp(x); methods = {"gradcampp": heat(cam, fg)}

@@ -19,12 +19,15 @@ import matplotlib.pyplot as plt
 ap = argparse.ArgumentParser()
 ap.add_argument("--runs", default="runs"); ap.add_argument("--out", default="analysis")
 ap.add_argument("--B", type=int, default=2000); ap.add_argument("--expect", type=int, default=75)
+ap.add_argument("--models", default="mobilenetv3_large_100,resnet50,vit_small_patch16_224")
+ap.add_argument("--ext_name", default="IDRiD", help="display name of the external set stored under logits key ext (default IDRiD)")
 ap.add_argument("--ref", default="raw", help="reference variant for the variant-effect comparisons; PRE-REGISTERED = raw, anything else is exploratory")
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
+EXT = a.ext_name; EXTL = EXT.lower(); MODELS_ARG = None
 VARIANTS = ["raw", "crop", "clahe", "ben", "clahe_ben"]; REF = a.ref; NONRAW = [v for v in VARIANTS if v != REF]
-MODELS = ["mobilenetv3_large_100", "resnet50", "vit_small_patch16_224"]
-MNAME = {"mobilenetv3_large_100": "MobileNetV3-L", "resnet50": "ResNet-50", "vit_small_patch16_224": "ViT-S/16"}
+MODELS = a.models.split(",")
+MNAME = {"mobilenetv3_large_100": "MobileNetV3-L", "resnet50": "ResNet-50", "vit_small_patch16_224": "ViT-S/16", "hybrid_mnv3_tf": "Hybrid (MNv3+TF)"}
 METRICS = ["qwk", "macro_f1", "acc", "ref_auc", "ref_recall"]
 MLAB = {"qwk": "QWK", "macro_f1": "Macro-F1", "acc": "Accuracy", "ref_auc": "AUC (ref. DR)", "ref_recall": "Recall (grade>=2)"}
 
@@ -81,14 +84,14 @@ with open(f"{a.out}/table_summary_metrics.csv", "w", newline="") as fh:
     w = csv.writer(fh); w.writerow(["model", "variant", "set", "metric", "mean_over_seeds", "sd_over_seeds", "ci95_lo_image_bootstrap", "ci95_hi_image_bootstrap", "n_seeds"])
     for m in models:
         for v in VARIANTS:
-            for nm, P, Bt in (("aptos_test", PT, BT), ("idrid_zero_shot", PE, BE)):
+            for nm, P, Bt in (("aptos_test", PT, BT), (f"{EXTL}_zero_shot", PE, BE)):
                 lo, hi = ci(Bt[m, v])
                 for k, mt in enumerate(METRICS):
                     w.writerow([m, v, nm, mt, f4(P[m, v][:, k].mean()), f4(P[m, v][:, k].std(ddof=1)), f4(lo[k]), f4(hi[k]), len(S[m])])
 drop = {(m, v): PT[m, v][:, 0] - PE[m, v][:, 0] for m in models for v in VARIANTS}
 bdrop = {(m, v): BT[m, v][:, 0] - BE[m, v][:, 0] for m in models for v in VARIANTS}
 with open(f"{a.out}/table_domain_shift.csv", "w", newline="") as fh:
-    w = csv.writer(fh); w.writerow(["model", "variant", "qwk_aptos_test", "qwk_idrid", "drop_mean", "drop_sd_over_seeds", "drop_ci95_lo", "drop_ci95_hi"])
+    w = csv.writer(fh); w.writerow(["model", "variant", "qwk_aptos_test", f"qwk_{EXTL}", "drop_mean", "drop_sd_over_seeds", "drop_ci95_lo", "drop_ci95_hi"])
     for m in models:
         for v in VARIANTS:
             lo, hi = ci(bdrop[m, v]); w.writerow([m, v, f4(PT[m, v][:, 0].mean()), f4(PE[m, v][:, 0].mean()), f4(drop[m, v].mean()), f4(drop[m, v].std(ddof=1)), f4(lo), f4(hi)])
@@ -98,7 +101,7 @@ def holm(p):
     return adj
 ENDP = [("drop_qwk (PRIMARY)", lambda m, v: drop[m, v], lambda m, v: bdrop[m, v]),
         ("aptos_test_qwk (secondary)", lambda m, v: PT[m, v][:, 0], lambda m, v: BT[m, v][:, 0]),
-        ("idrid_qwk (secondary)", lambda m, v: PE[m, v][:, 0], lambda m, v: BE[m, v][:, 0])]
+        (f"{EXTL}_qwk (secondary)", lambda m, v: PE[m, v][:, 0], lambda m, v: BE[m, v][:, 0])]
 eff = []
 for m in models:
     for name, pt_fn, bt_fn in ENDP:
@@ -142,15 +145,15 @@ def dots(ax, P, Bt, k, title, ylabel=None):
     ax.set_xticks(range(len(models))); ax.set_xticklabels([MNAME[m] for m in models]); ax.set_title(title, loc="left", fontsize=10); ax.grid(axis="x", visible=False)
     if ylabel: ax.set_ylabel(ylabel)
 fig, axs = plt.subplots(1, 2, figsize=(9.5, 3.6), sharey=True)
-dots(axs[0], PT, BT, 0, "APTOS held-out test", "QWK"); dots(axs[1], PE, BE, 0, "IDRiD (zero-shot external)")
+dots(axs[0], PT, BT, 0, "APTOS held-out test", "QWK"); dots(axs[1], PE, BE, 0, f"{EXT} (zero-shot external)")
 axs[0].legend(frameon=False, ncol=5, loc="lower left", bbox_to_anchor=(0, 1.1), fontsize=8, handletextpad=.3, columnspacing=1.2)
-fig.text(.01, -.04, "Marker = mean over seeds; bar = 95% image-bootstrap CI of the seed mean; faint dots = individual seeds.", fontsize=7.5, color=INK2); save(fig, "fig1_qwk_test_vs_idrid")
+fig.text(.01, -.04, "Marker = mean over seeds; bar = 95% image-bootstrap CI of the seed mean; faint dots = individual seeds.", fontsize=7.5, color=INK2); save(fig, f"fig1_qwk_test_vs_{EXTL}")
 fig, ax = plt.subplots(figsize=(5.2, 3.6))
 for i, v in enumerate(VARIANTS):
     for j, m in enumerate(models):
         x = j + (i - 2) * .14; lo, hi = ci(bdrop[m, v]); ax.vlines(x, lo, hi, color=COL[v], lw=1.6)
         ax.plot(x, drop[m, v].mean(), MK[v], color=COL[v], ms=6, mec="white", mew=1, label=v if j == 0 else None, zorder=3)
-ax.set_xticks(range(len(models))); ax.set_xticklabels([MNAME[m] for m in models]); ax.set_ylabel("QWK drop (APTOS test - IDRiD)"); ax.grid(axis="x", visible=False)
+ax.set_xticks(range(len(models))); ax.set_xticklabels([MNAME[m] for m in models]); ax.set_ylabel(f"QWK drop (APTOS test - {EXT})"); ax.grid(axis="x", visible=False)
 ax.legend(frameon=False, ncol=5, loc="lower left", bbox_to_anchor=(-.05, 1.02), fontsize=7.5, handletextpad=.2, columnspacing=.8); save(fig, "fig2_domain_shift_drop")
 fig, axs = plt.subplots(1, len(models), figsize=(9.5, 2.9), sharex=True)
 for ax, m in zip(np.atleast_1d(axs), models):
@@ -173,19 +176,19 @@ np.atleast_1d(axs)[0].set_ylabel("APTOS val QWK (seed mean)"); np.atleast_1d(axs
 L = []; P = L.append
 P("# Submission Readiness Report - DR preprocessing study\n")
 P(f"Runs found: **{n_runs}/{a.expect}**; seeds used per model: {', '.join(f'{MNAME[m]}={len(S[m])}' for m in models)}; image-bootstrap resamples: {B}. " + ("**Grid complete.**\n" if complete else "**INCOMPLETE GRID - do not quote these numbers.**\n"))
-for nm, Pm, Bt in (("APTOS held-out test", PT, BT), ("IDRiD zero-shot external (n=%d)" % len(ye), PE, BE)):
+for nm, Pm, Bt in (("APTOS held-out test", PT, BT), (f"{EXT} zero-shot external (n=%d)" % len(ye), PE, BE)):
     P(f"## Table - {nm}: mean +- sd over seeds [95% image-bootstrap CI of the seed mean]\n")
     P("| model | variant | " + " | ".join(MLAB[k] for k in METRICS) + " |"); P("|---|---|" + "---|" * len(METRICS))
     for m in models:
         for v in VARIANTS:
             lo, hi = ci(Bt[m, v]); P(f"| {MNAME[m]} | {v} | " + " | ".join(f"{Pm[m, v][:, k].mean():.3f} +- {Pm[m, v][:, k].std(ddof=1):.3f} [{lo[k]:.3f}, {hi[k]:.3f}]" for k in range(5)) + " |")
     P("")
-P("## Domain shift: QWK(APTOS test) - QWK(IDRiD)\n"); P("| model | variant | APTOS QWK | IDRiD QWK | drop +- sd [95% CI] |"); P("|---|---|---|---|---|")
+P(f"## Domain shift: QWK(APTOS test) - QWK({EXT})\n"); P(f"| model | variant | APTOS QWK | {EXT} QWK | drop +- sd [95% CI] |"); P("|---|---|---|---|---|")
 for m in models:
     for v in VARIANTS:
         lo, hi = ci(bdrop[m, v]); P(f"| {MNAME[m]} | {v} | {PT[m, v][:, 0].mean():.3f} | {PE[m, v][:, 0].mean():.3f} | {drop[m, v].mean():.3f} +- {drop[m, v].std(ddof=1):.3f} [{lo:.3f}, {hi:.3f}] |")
 allmean = np.mean([drop[k].mean() for k in drop]); lo, hi = ci(np.mean([bdrop[k] for k in bdrop], 0))
-P(f"\nAverage drop over all 15 cells: **{allmean:.3f}** (95% CI of the average {lo:.3f} to {hi:.3f}). " + ("Every cell shows a positive drop." if all(drop[k].mean() > 0 for k in drop) else "Not every cell shows a positive drop."))
+P(f"\nAverage drop over all {len(drop)} cells: **{allmean:.3f}** (95% CI of the average {lo:.3f} to {hi:.3f}). " + ("Every cell shows a positive drop." if all(drop[k].mean() > 0 for k in drop) else "Not every cell shows a positive drop."))
 P("\n## Do preprocessing variants differ from raw beyond noise?\n")
 P(("PRE-REGISTERED reference (raw). " if REF == "raw" else f"EXPLORATORY reference = {REF} (NOT pre-registered; the pre-registered comparison is vs raw). ") + "PRIMARY-labelled endpoint = change in QWK drop vs the reference (negative = better transfer). 'Distinguishable' needs image-CI and seed-level CI both excluding 0 and Holm p < .05 (primary).\n")
 P("| model | endpoint | variant | delta | 95% image CI | p | p Holm | seed-level 95% CI | seeds delta>0 | distinguishable |"); P("|---|---|---|---|---|---|---|---|---|---|")
@@ -196,7 +199,7 @@ P(f"\n**Primary endpoint result: {len(yes)} of {len(prim)} variant-vs-{REF} comp
 sec = [r for r in eff if "PRIMARY" not in r["endpoint"] and r["distinguishable"]]
 P(f"Secondary (exploratory, uncorrected across endpoints): {len(sec)} of {len(eff) - len(prim)} comparisons distinguishable" + (": " + "; ".join(f"{MNAME[r['model']]} {r['variant']} {r['endpoint'].split()[0]} ({r['delta']:+.3f})" for r in sec) if sec else "."))
 P("\n## Artifacts ready for the paper (in `dr/analysis/`)\n")
-P("- Figures (PNG 300 dpi + PDF): `fig1_qwk_test_vs_idrid`, `fig2_domain_shift_drop`, `fig3_variant_effect_on_drop`, `fig4_validation_curves`")
+P(f"- Figures (PNG 300 dpi + PDF): `fig1_qwk_test_vs_{EXTL}`, `fig2_domain_shift_drop`, `fig3_variant_effect_on_drop`, `fig4_validation_curves`")
 P("- Tables (CSV): `table_summary_metrics.csv`, `table_domain_shift.csv`, `table_variant_effects.csv`, `table_run_meta.csv`; also `dr/tune_summary.csv`, `dr/selected_lr.json`, `dr/data/manifests/*.csv`")
 P("- Also: this report as `report_main_grid.md`; per-run logits/checkpoints in `dr/runs/`")
 P("\n## Limitations to state (paste-ready)\n")
@@ -206,8 +209,9 @@ for s in [
  "Tuning used one seed; validation differences between learning rates (about 0.01-0.02) are within run-to-run noise.",
  "Five near-copy images (4 test, 1 validation) of training photos were excluded after tuning; the tuning validation set included the validation one. Re-encoded copies that were re-cropped or rescaled would not be detected.",
  "APTOS has no patient identifiers, so splits are image-level (exact duplicates grouped); possible same-patient leakage between left/right eyes cannot be excluded.",
- "Data came from third-party mirrors; 62 APTOS and 9 IDRiD images (conflicting duplicate labels or redundant copies) were removed. The origin of the IDRiD label conflicts is unverified.",
- "Single external dataset (IDRiD, n=507 after cleaning, one camera/site); the domain-shift estimate does not generalise to other sites. IDRiD grading labels follow a different protocol from APTOS.",
+ *(["Data came from third-party mirrors; 62 APTOS and 9 IDRiD images (conflicting duplicate labels or redundant copies) were removed. The IDRiD duplicates and label conflicts also appear in a second independent mirror with the original folder layout, so they are in the distributed data; only the official portal could confirm this.",
+    "Single external dataset (IDRiD, n=507 after cleaning, one camera/site); the domain-shift estimate does not generalise to other sites. IDRiD grading labels follow a different protocol from APTOS."] if EXT == "IDRiD" else
+   [f"External set {EXT} (n=%d) was read from a third-party mirror; its labels and de-duplication status were not independently verified here; labels follow a different grading protocol from APTOS." % len(ye)]),
  "ViT-S/16 replaced Swin-T (window size incompatible with 384 px); no hybrid CNN-Transformer was evaluated, so no claim about hybrid architectures is supported.",
  "Fixed class-weighted cross-entropy and a fixed 384x384 resolution and augmentation policy were used for all cells; conclusions apply to this training recipe.",
  "Image-bootstrap CIs account for test-sample variability only; training-run variability is covered by the (non-pre-registered) seed-level interval with n=%d seeds." % nS,

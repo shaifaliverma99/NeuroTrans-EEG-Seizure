@@ -20,11 +20,11 @@ ap.add_argument("--seed", type=int, default=0); ap.add_argument("--epochs", type
 ap.add_argument("--lr", type=float, default=3e-4); ap.add_argument("--size", type=int, default=384)
 ap.add_argument("--bs", type=int, default=32); ap.add_argument("--tune_only", action="store_true")
 ap.add_argument("--no_pretrained", action="store_true"); ap.add_argument("--shuffle_labels", action="store_true", help="sanity control")
-ap.add_argument("--force", action="store_true")
+ap.add_argument("--force", action="store_true"); ap.add_argument("--outdir", default=None, help="override output dir (sensitivity runs only)")
 a = ap.parse_args()
 lr_s = f"{a.lr:g}"
 tag = f"{a.model}_{a.variant}_lr{lr_s}_s{a.seed}{'_shuf' if a.shuffle_labels else ''}"
-outdir = "tune" if a.tune_only else "runs"; os.makedirs(outdir, exist_ok=True)
+outdir = a.outdir or ("tune" if a.tune_only else "runs"); os.makedirs(outdir, exist_ok=True)
 if os.path.exists(f"{outdir}/{tag}.json") and not a.force:
     print("exists, skipping", tag); sys.exit(0)
 torch.manual_seed(a.seed); np.random.seed(a.seed); dev = "cuda"
@@ -39,7 +39,10 @@ if not a.tune_only: te = split == "test"; Xte, yte = A["images"][te], A["labels"
 if a.shuffle_labels: np.random.default_rng(a.seed).shuffle(ytr)
 cw = torch.tensor(len(ytr) / (5 * np.maximum(np.bincount(ytr, minlength=5), 1)), dtype=torch.float32, device=dev)
 kw = dict(img_size=a.size) if any(k in a.model for k in ("vit", "swin", "deit")) else {}
-m = timm.create_model(a.model, pretrained=not a.no_pretrained, num_classes=5, **kw).to(dev).to(memory_format=torch.channels_last)
+if a.model == "hybrid_mnv3_tf":
+    from hybrid import Hybrid; m = Hybrid(pretrained=not a.no_pretrained, size=a.size).to(dev).to(memory_format=torch.channels_last)
+else:
+    m = timm.create_model(a.model, pretrained=not a.no_pretrained, num_classes=5, **kw).to(dev).to(memory_format=torch.channels_last)
 cfg = m.pretrained_cfg; mean = torch.tensor(cfg["mean"], device=dev).view(1, 3, 1, 1); std = torch.tensor(cfg["std"], device=dev).view(1, 3, 1, 1)
 def prep(xb, train):
     x = torch.from_numpy(xb).to(dev).permute(0, 3, 1, 2).float() / 255

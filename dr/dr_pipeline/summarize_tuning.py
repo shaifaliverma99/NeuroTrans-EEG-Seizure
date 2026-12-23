@@ -6,6 +6,7 @@ import glob, json, csv, collections
 rows = []
 for f in sorted(glob.glob("tune/*.json")):
     r = json.load(open(f)); a = r["args"]
+    if not any(abs(a["lr"] - g) < 1e-12 for g in (1e-4, 3e-4, 1e-3)): continue   # extended-grid sensitivity runs are analysed separately
     rows.append(dict(model=a["model"], variant=a["variant"], lr=a["lr"], seed=a["seed"], val_qwk_best=round(r["val_qwk_best"], 4),
                      best_epoch=r["best_epoch"], final_epoch_val_qwk=round(r["curves"][-1]["val_qwk"], 4), train_seconds=round(r["train_seconds"])))
 with open("tune_summary.csv", "w", newline="") as f:
