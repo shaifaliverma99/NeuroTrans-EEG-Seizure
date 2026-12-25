@@ -1,0 +1,13 @@
+model,variant,seed,precision,device,size_mb,aptos_qwk,aptos_acc,idrid_qwk,idrid_acc,idrid_ref_recall,aptos_qwk_change_vs_fp32,idrid_qwk_change_vs_fp32,latency_ms_median,latency_ms_p95,rss_mb
+mobilenetv3_large_100,crop,0,fp32,cpu-1thread,16.04,0.8896,0.8244,0.738,0.501,0.8044,0.0,0.0,12.33,16.51,118.2
+mobilenetv3_large_100,crop,0,fp16,gpu,8.02,0.8928,0.8263,0.735,0.501,0.8044,0.0032,-0.003,3.98,6.54,nan
+mobilenetv3_large_100,crop,0,int8(percentile+conv),cpu-1thread,4.48,0.4643,0.4981,0.4018,0.4181,0.959,-0.4253,-0.3362,25.36,33.41,102.1
+hybrid_mnv3_tf,crop,0,fp32,cpu-1thread,5.82,0.8971,0.834,0.7283,0.4773,0.7792,0.0,0.0,22.06,27.7,90.3
+hybrid_mnv3_tf,crop,0,fp16,gpu,2.91,0.8975,0.8359,0.7295,0.4773,0.7792,0.0004,0.0012,4.3,5.92,nan
+hybrid_mnv3_tf,crop,0,int8(minmax+conv),cpu-1thread,3.73,0.4177,0.5954,0.2694,0.3984,0.3659,-0.4794,-0.4589,27.94,41.57,93.6
+resnet50,crop,0,fp32,cpu-1thread,89.64,0.8873,0.8282,0.7118,0.4714,0.8233,0.0,0.0,190.74,222.68,281.7
+resnet50,crop,0,fp16,gpu,44.82,0.8873,0.8282,0.7129,0.4734,0.8233,0.0,0.0011,3.8,4.21,nan
+resnet50,crop,0,int8(percentile+all),cpu-1thread,22.91,0.8576,0.771,0.6969,0.4675,0.8454,-0.0297,-0.0148,56.03,71.14,140.3
+vit_small_patch16_224,crop,0,fp32,cpu-1thread,83.32,0.8746,0.7844,0.7084,0.4517,0.7445,0.0,0.0,271.2,368.5,197.7
+vit_small_patch16_224,crop,0,fp16,gpu,41.66,0.8746,0.7844,0.7084,0.4517,0.7445,0.0,0.0,3.8,3.91,nan
+vit_small_patch16_224,crop,0,int8(percentile+conv),cpu-1thread,82.53,0.8916,0.8053,0.6971,0.4576,0.7382,0.0171,-0.0112,299.8,343.28,181.3

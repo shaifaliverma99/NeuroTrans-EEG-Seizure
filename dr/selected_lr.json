@@ -1,0 +1,30 @@
+{
+ "hybrid_mnv3_tf": {
+  "ben": 0.0003,
+  "clahe": 0.001,
+  "clahe_ben": 0.0003,
+  "crop": 0.0003,
+  "raw": 0.0003
+ },
+ "mobilenetv3_large_100": {
+  "ben": 0.001,
+  "clahe": 0.0003,
+  "clahe_ben": 0.0003,
+  "crop": 0.001,
+  "raw": 0.001
+ },
+ "resnet50": {
+  "ben": 0.001,
+  "clahe": 0.0003,
+  "clahe_ben": 0.0003,
+  "crop": 0.0003,
+  "raw": 0.001
+ },
+ "vit_small_patch16_224": {
+  "ben": 0.0003,
+  "clahe": 0.0001,
+  "clahe_ben": 0.0001,
+  "crop": 0.0001,
+  "raw": 0.0001
+ }
+}

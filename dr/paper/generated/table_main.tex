@@ -1,0 +1,30 @@
+\begin{tabular}{llcccccc}
+\toprule
+ & & \multicolumn{2}{c}{APTOS test} & \multicolumn{2}{c}{IDRiD (zero-shot)} & \multicolumn{2}{c}{DDR (zero-shot)} \\
+Model & Prep. & Acc & QWK & Acc & QWK & Acc & QWK \\
+\midrule
+MobileNetV3-L & raw & 0.848 & 0.889\,{\scriptsize$\pm$0.008} & 0.442 & 0.668\,{\scriptsize$\pm$0.015} & 0.567 & 0.454\,{\scriptsize$\pm$0.079} \\
+MobileNetV3-L & crop & 0.834 & 0.887\,{\scriptsize$\pm$0.009} & 0.505 & 0.728\,{\scriptsize$\pm$0.017} & 0.598 & 0.547\,{\scriptsize$\pm$0.031} \\
+MobileNetV3-L & CLAHE & 0.809 & 0.865\,{\scriptsize$\pm$0.007} & 0.487 & 0.699\,{\scriptsize$\pm$0.008} & 0.570 & 0.477\,{\scriptsize$\pm$0.038} \\
+MobileNetV3-L & Ben & 0.839 & 0.894\,{\scriptsize$\pm$0.012} & 0.552 & 0.739\,{\scriptsize$\pm$0.016} & 0.592 & 0.542\,{\scriptsize$\pm$0.037} \\
+MobileNetV3-L & CLAHE+Ben & 0.815 & 0.866\,{\scriptsize$\pm$0.011} & 0.495 & 0.720\,{\scriptsize$\pm$0.021} & 0.581 & 0.506\,{\scriptsize$\pm$0.031} \\
+\midrule
+ResNet-50 & raw & 0.838 & 0.891\,{\scriptsize$\pm$0.013} & 0.468 & 0.697\,{\scriptsize$\pm$0.018} & 0.552 & 0.394\,{\scriptsize$\pm$0.026} \\
+ResNet-50 & crop & 0.824 & 0.888\,{\scriptsize$\pm$0.015} & 0.493 & 0.714\,{\scriptsize$\pm$0.020} & 0.564 & 0.452\,{\scriptsize$\pm$0.011} \\
+ResNet-50 & CLAHE & 0.849 & 0.893\,{\scriptsize$\pm$0.001} & 0.489 & 0.725\,{\scriptsize$\pm$0.010} & 0.573 & 0.453\,{\scriptsize$\pm$0.031} \\
+ResNet-50 & Ben & 0.836 & 0.892\,{\scriptsize$\pm$0.014} & 0.562 & 0.752\,{\scriptsize$\pm$0.020} & 0.584 & 0.505\,{\scriptsize$\pm$0.040} \\
+ResNet-50 & CLAHE+Ben & 0.822 & 0.885\,{\scriptsize$\pm$0.004} & 0.525 & 0.743\,{\scriptsize$\pm$0.009} & 0.588 & 0.524\,{\scriptsize$\pm$0.021} \\
+\midrule
+ViT-S/16 & raw & 0.809 & 0.876\,{\scriptsize$\pm$0.020} & 0.484 & 0.715\,{\scriptsize$\pm$0.026} & 0.562 & 0.468\,{\scriptsize$\pm$0.056} \\
+ViT-S/16 & crop & 0.837 & 0.891\,{\scriptsize$\pm$0.009} & 0.496 & 0.696\,{\scriptsize$\pm$0.016} & 0.587 & 0.514\,{\scriptsize$\pm$0.051} \\
+ViT-S/16 & CLAHE & 0.845 & 0.893\,{\scriptsize$\pm$0.013} & 0.527 & 0.720\,{\scriptsize$\pm$0.023} & 0.608 & 0.550\,{\scriptsize$\pm$0.032} \\
+ViT-S/16 & Ben & 0.851 & 0.899\,{\scriptsize$\pm$0.005} & 0.524 & 0.746\,{\scriptsize$\pm$0.015} & 0.585 & 0.522\,{\scriptsize$\pm$0.022} \\
+ViT-S/16 & CLAHE+Ben & 0.822 & 0.901\,{\scriptsize$\pm$0.009} & 0.514 & 0.733\,{\scriptsize$\pm$0.026} & 0.605 & 0.597\,{\scriptsize$\pm$0.018} \\
+\midrule
+Hybrid$^{\ddagger}$ & raw & 0.839 & 0.893\,{\scriptsize$\pm$0.007} & 0.471 & 0.711\,{\scriptsize$\pm$0.034} & 0.540 & 0.361\,{\scriptsize$\pm$0.089} \\
+Hybrid$^{\ddagger}$ & crop & 0.827 & 0.895\,{\scriptsize$\pm$0.018} & 0.489 & 0.740\,{\scriptsize$\pm$0.022} & 0.590 & 0.525\,{\scriptsize$\pm$0.028} \\
+Hybrid$^{\ddagger}$ & CLAHE & 0.838 & 0.886\,{\scriptsize$\pm$0.006} & 0.498 & 0.718\,{\scriptsize$\pm$0.036} & 0.577 & 0.507\,{\scriptsize$\pm$0.018} \\
+Hybrid$^{\ddagger}$ & Ben & 0.819 & 0.885\,{\scriptsize$\pm$0.009} & 0.513 & 0.740\,{\scriptsize$\pm$0.010} & 0.579 & 0.512\,{\scriptsize$\pm$0.027} \\
+Hybrid$^{\ddagger}$ & CLAHE+Ben & 0.813 & 0.880\,{\scriptsize$\pm$0.013} & 0.478 & 0.727\,{\scriptsize$\pm$0.015} & 0.580 & 0.520\,{\scriptsize$\pm$0.054} \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,51 @@
+% Paper 2 (RQ-C + compression). DRAFT. Numbers from dr/analysis_rqc_81 and dr/quant; tables from dr/paper/generated. Not compiled (no LaTeX on build machine). All references carry [VERIFY CITATION] flags.
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs,array,amsmath,amssymb,graphicx,xcolor,cite}
+\usepackage[hidelinks]{hyperref}
+\begin{document}
+\title{Lesion Focus and Compression Robustness of Diabetic Retinopathy Grading Networks}
+\input{../authors_block.tex}
+\maketitle
+\begin{abstract}
+We ask whether diabetic retinopathy (DR) grading networks trained only on image-level grades attend to lesions, and how well they survive post-training compression. Four attribution settings (Grad-CAM++ on MobileNetV3-L, ResNet-50 and ViT-S/16; Attention Rollout on ViT-S/16) are scored against pixel-level lesion masks of 81 IDRiD images, using lesion enrichment (attribution energy in lesions divided by lesion area fraction), a pointing game, and border/optic-disc shortcut indicators, with random-map and centre-prior baselines. Both CNNs exceed both baselines (enrichment 1.88 and 1.51 versus 1.00 and 1.12); ViT Grad-CAM++ (1.24) exceeds random but its interval overlaps the centre prior. Microaneurysm enrichment is about 1.1 for every method, i.e. no better than the centre prior. Separately, in a simulated single-thread-CPU setting, FP16 preserved QWK for all four models, whereas naive static INT8 post-training quantization collapsed the two models with lightweight/attention blocks (MobileNetV3-L, hybrid) and cost ResNet-50 0.03 QWK. Heatmap resolution (12$\times$12 or 24$\times$24), a single-site lesion sample, one seed per compression row and no real edge device limit all claims.
+\end{abstract}
+\begin{IEEEkeywords}
+diabetic retinopathy, explainability, Grad-CAM++, attention rollout, lesion localisation, quantization
+\end{IEEEkeywords}
+
+\section{Introduction}
+Image-level DR graders can reach high agreement with clinicians yet rely on shortcuts (borders, camera artefacts). A model that is accurate but does not look at lesions is hard to trust, and a model that is compressed for screening hardware may lose accuracy silently. We therefore pose two questions: \textbf{(C1)} do attribution maps from DR graders concentrate on annotated lesions more than a trivial baseline does, and \textbf{(C2)} which compression settings preserve grading agreement? We make no clinical claims; the study is retrospective and uses public data.
+
+\section{Data and Lesion Masks}
+Models were trained on APTOS 2019 (cleaned, 3504 images; see companion paper) and never trained on IDRiD. Lesion masks (microaneurysms MA, haemorrhages HE, hard exudates EX, soft exudates SE) come from the IDRiD segmentation set; 81 images with at least one mask were used. IDRiD was obtained from third-party mirrors; two independent copies agree, but the official distribution has not been checked [MISSING: confirmation against the official IEEE DataPort copy]. Masks come from a single site.
+
+\section{Methods}
+\textbf{Models.} MobileNetV3-L, ResNet-50 and ViT-S/16 (384\,px input), trained with the protocol of the companion paper (raw variant, seed 0 for explanation and compression analyses). \textbf{Attribution.} Grad-CAM++ implemented from its definition for all models (ViT: patch-token grid) and Attention Rollout for ViT via attention hooks. \textbf{Metrics.} Enrichment $=$ (fraction of normalised attribution energy inside lesion masks)/(lesion area fraction); 1.0 means no preference. Pointing game: attribution argmax falls inside the mask dilated by 8\,px. Shortcut indicators: attribution mass in the image border band and on the optic disc. Baselines: random maps and a centre-prior map. Confidence intervals are image-level bootstrap (B$=$2000). Model-to-model differences were additionally checked across seeds. \textbf{Compression.} ONNX Runtime static QDQ INT8 (128 APTOS-train calibration images; calibration method and quantised-operator set chosen from \{min-max, percentile\}$\times$\{all operators, Conv only\} by validation QWK only) and FP16 on GPU. Latency is batch-1, single CPU thread, in a subprocess; it is a simulation of an edge CPU, not a measurement on an edge device. FP16 latency was measured on a GPU and is not comparable with CPU rows.
+
+\section{Results}
+\subsection{Lesion focus}
+Table~\ref{tab:rqc} lists the results. Both CNNs beat both baselines on enrichment; ResNet-50 and MobileNetV3-L differ clearly (image-level and seed-level). ViT Grad-CAM++ exceeds random but not clearly the centre prior (1.24 [1.10, 1.40] versus 1.12 [1.06, 1.18]). The ViT-versus-ResNet difference ($-0.265$) is excluded from zero by the image bootstrap but not by the seed-level interval, so we do not claim it. Pointing-game and enrichment disagree for rollout (0.63 versus 1.18); we have no verified explanation. Per lesion type, MA enrichment is about 1.1 for all methods ($\approx$ centre prior, 1.14); the CNNs exceed baselines on HE, EX and SE, with SE highest (MobileNetV3-L 2.75). Border-band mass is higher for ViT (0.147, equal to a random map, 0.149) than for the CNNs ($\approx$0.09).
+\begin{table}[t]\centering\caption{Heatmap--lesion overlap on 81 IDRiD images (raw-variant models, seed 0). Enrichment: 1.0 = uniform. Point: pointing game. Per-lesion columns are enrichment. Border: border-band mass.}\label{tab:rqc}\small\setlength{\tabcolsep}{3pt}
+\input{../generated/table_rqc.tex}
+\end{table}
+\subsection{Compression}
+Table~\ref{tab:quant} shows the results (MobileNetV3-L, hybrid, ResNet-50 and ViT-S/16; crop variant, seed 0, one run each). FP16 changed APTOS QWK by at most $+0.003$. INT8 collapsed MobileNetV3-L (0.890 $\rightarrow$ 0.464 at best) and the hybrid (0.897 $\rightarrow$ 0.418); quantizing all operators of the hybrid gave QWK 0.0 (a single class predicted), and restricting quantization to convolutions recovered only part of it. ResNet-50 lost 0.030 QWK for a 3.9$\times$ smaller model. For ViT-S/16 the chosen configuration quantises only convolutions (the patch embedding), so the model stays 82.5\,MB and the $+0.017$ change is within what we would expect from noise at one seed; this is not a compression result. INT8 was also slower than FP32 on the two CNN-light models on this CPU. We did not test quantization-aware training, mixed precision or calibration on more images, which are the standard remedies.
+\begin{table}[t]\centering\caption{Compression on a simulated single-thread CPU (ONNX Runtime) and GPU (FP16$^{\S}$). IDRiD QWK is zero-shot. $^{\S}$GPU latency, not comparable with CPU rows. One seed.}\label{tab:quant}\small\setlength{\tabcolsep}{2.5pt}
+\input{../generated/table_quant.tex}
+\end{table}
+
+\section{Limitations}
+(i) Heatmaps are 12$\times$12 or 24$\times$24, too coarse for microaneurysms, so the MA result is uninformative about small lesions. (ii) 81 images from one site and camera; IDRiD mirror provenance not confirmed against the official copy. (iii) Enrichment measures where attribution falls, not whether the decision depends on it (no deletion/insertion faithfulness test was run). (iv) Compression: one seed and one variant per model, no real device, GPU-vs-CPU latency not comparable, naive PTQ only. (v) Hybrid-model attribution was not analysed. (vi) APTOS has no patient identifiers, so patient-level leakage between its splits cannot be excluded.
+
+\section{Conclusion}
+CNN graders trained on grades alone localise larger lesion types above baseline but not microaneurysms; the ViT evidence is weaker and partly inconsistent between methods. Naive INT8 post-training quantization is not safe for MobileNetV3-L or the hybrid in our setting, while FP16 is. These are exploratory findings from a small sample and should be replicated with faithfulness tests and quantization-aware training.
+
+\begin{thebibliography}{9}
+\bibitem{gradcampp} A. Chattopadhay et al., ``Grad-CAM++: Generalized gradient-based visual explanations for deep convolutional networks,'' WACV, 2018. [VERIFY CITATION: pages/DOI]
+\bibitem{rollout} S. Abnar and W. Zuidema, ``Quantifying attention flow in transformers,'' ACL, 2020. [VERIFY CITATION: pages/DOI]
+\bibitem{idrid} P. Porwal et al., ``IDRiD: Diabetic retinopathy -- segmentation and grading challenge,'' Medical Image Analysis, 2020. [VERIFY CITATION: volume/pages]
+\bibitem{gradcam} R. R. Selvaraju et al., ``Grad-CAM: Visual explanations from deep networks via gradient-based localization,'' ICCV, 2017. [VERIFY CITATION: pages/DOI]
+\bibitem{aptos} APTOS 2019 Blindness Detection, Kaggle competition. [VERIFY CITATION: formal citation form]
+\end{thebibliography}
+\end{document}

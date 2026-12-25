@@ -1,0 +1,21 @@
+\begin{tabular}{llccccccccc}
+\toprule
+Model & Loss/prep. & GMACs & APTOS acc. & APTOS QWK & IDRiD acc. & IDRiD QWK & DDR acc. & DDR QWK & Calib. error test & Calib. error IDRiD \\
+\midrule
+ResNet-50 & CE, crop & 5.3 & 0.817 & 0.889\,{\scriptsize$\pm$0.007} & 0.442 & 0.709 & 0.564 & 0.455 & 0.058 & 0.293 \\
+SwinV2-T & CE, crop & 5.9 & 0.820 & 0.899\,{\scriptsize$\pm$0.011} & 0.438 & 0.702 & 0.587 & 0.553 & 0.072 & 0.376 \\
+ConvNeXt-V2-T & CE, crop & 5.8 & 0.837 & 0.892\,{\scriptsize$\pm$0.010} & 0.483 & 0.732 & 0.598 & 0.585 & 0.077 & 0.349 \\
+FastViT-SA12 & CE, crop & 1.9 & 0.823 & 0.890\,{\scriptsize$\pm$0.014} & 0.420 & 0.706 & 0.572 & 0.497 & 0.079 & 0.364 \\
+\midrule
+DS-CAOF concat & CE, crop & 10.8 & 0.840 & 0.907\,{\scriptsize$\pm$0.008} & 0.479 & 0.713 & 0.585 & 0.560 & 0.054 & 0.320 \\
+DS-CAOF cross & CE, crop & 11.0 & 0.831 & 0.902\,{\scriptsize$\pm$0.006} & 0.440 & 0.693 & 0.599 & 0.580 & 0.059 & 0.365 \\
+DS-CAOF cross & focal, crop & 11.0 & 0.825 & 0.902\,{\scriptsize$\pm$0.013} & 0.451 & 0.709 & 0.592 & 0.567 & 0.072 & 0.216 \\
+DS-CAOF cross & focal+CORAL, crop & 11.0 & 0.832 & 0.907\,{\scriptsize$\pm$0.005} & 0.440 & 0.709 & 0.591 & 0.582 & 0.053 & 0.253 \\
+DS-CAOF cross & focal+sQWK, crop & 11.0 & 0.818 & 0.908\,{\scriptsize$\pm$0.008} & 0.484 & 0.728 & 0.603 & 0.583 & 0.046 & 0.209 \\
+\midrule
+DS-CAOF cross & CE, raw & 11.0 & 0.814 & 0.909\,{\scriptsize$\pm$0.008} & 0.493 & 0.736 & 0.580 & 0.519 & 0.050 & 0.245 \\
+DS-CAOF cross & CE, clahe & 11.0 & 0.838 & 0.899\,{\scriptsize$\pm$0.006} & 0.415 & 0.685 & 0.574 & 0.540 & 0.070 & 0.418 \\
+DS-CAOF cross & CE, ben & 11.0 & 0.835 & 0.900\,{\scriptsize$\pm$0.008} & 0.497 & 0.760 & 0.574 & 0.550 & 0.068 & 0.325 \\
+DS-CAOF cross & CE, clahe+ben & 11.0 & 0.832 & 0.892\,{\scriptsize$\pm$0.013} & 0.493 & 0.756 & 0.584 & 0.569 & 0.074 & 0.328 \\
+\bottomrule
+\end{tabular}
