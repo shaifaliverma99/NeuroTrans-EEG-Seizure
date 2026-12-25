@@ -1,0 +1,149 @@
+% Paper A (preprocessing, domain shift, calibration). Companion: paper_b_dscaof.tex. Numbers: dr/analysis*, dr/analysis_calibration; tables: dr/paper/generated.
+% Reference verification notes are kept in REFERENCE_TODO.md (not printed).
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs,array,amsmath,amssymb,graphicx,xcolor,cite}
+\usepackage[hidelinks]{hyperref}
+\usepackage{placeins}
+\begin{document}
+\title{Effect of Fundus Preprocessing on Cross-Dataset Diabetic Retinopathy Grading}
+\input{../paper/authors_block.tex}
+\maketitle
+\begin{abstract}
+Contrast enhancement is a common first step in diabetic retinopathy (DR) grading, but it is usually judged on the dataset it was tuned on. We asked whether it reduces the loss in agreement when a model meets a new camera. After removing duplicate, label-conflicting and near-copy images, we trained MobileNetV3-L, ResNet-50 and ViT-S/16 on APTOS 2019 with five preprocessing variants and five seeds (75 runs), then tested them without adaptation on IDRiD and DDR. In-domain quadratic weighted kappa (QWK) was 0.87--0.90. It fell to 0.67--0.75 on IDRiD and 0.39--0.60 on DDR. Against raw images, 6 of 12 pre-planned comparisons on IDRiD showed a smaller drop, all in CNNs, and 4 of 12 on DDR. A geometry-matched control shows that for MobileNetV3-L the gain comes from cropping the retina and keeping its aspect ratio, not from CLAHE or Ben Graham subtraction; for ResNet-50 and ViT-S/16 enhancement added a little in some cells, so the evidence is mixed. Mean expected calibration error rose from 0.05--0.09 on APTOS to 0.24--0.34 on IDRiD; temperature scaling fitted on APTOS validation data reduced IDRiD calibration error to 0.20--0.22 but not to the in-domain level. Referable-DR recall on DDR was only 0.22--0.38. In a pre-planned follow-up, strong augmentation raised external QWK by 0.006 to 0.030 but no gain met our rule, and ensembling lowered calibration error without reaching in-domain levels. These are research benchmarks, not clinical results.
+\end{abstract}
+\begin{IEEEkeywords}
+diabetic retinopathy, fundus imaging, preprocessing, domain shift, calibration, quadratic weighted kappa
+\end{IEEEkeywords}
+
+\section{Introduction}
+Deep networks grade DR well on the data they were trained on, but screening programs use many camera types, and a model that loses agreement on a new camera is of little use there. Contrast enhancement, such as CLAHE or local-mean subtraction~\cite{graham2015,zuiderveld1994}, is widely used, often to reduce camera and lighting differences. Results are also hard to compare when they give accuracy alone on imbalanced grades or use splits that may share near-identical images; we did not survey how common this is. We test one question: \emph{does preprocessing reduce the loss in grading agreement when a model trained on one dataset is applied to others?} The primary hypothesis and analysis were written before the main experiments (H-A: enhancement raises in-domain QWK but does \emph{not} shrink the cross-dataset drop); later additions are marked exploratory. Contributions:
+\begin{itemize}
+\item a data audit of APTOS, IDRiD and DDR (duplicates, conflicting labels, near-copies) with the cleaning rules;
+\item a 75-run, five-seed experiment with three architectures and five preprocessing variants, tested zero-shot on two external datasets;
+\item a pre-specified comparison of the cross-dataset drop with image-bootstrap and seed-level intervals and Holm correction, plus a geometry-matched control;
+\item calibration analysis (expected calibration error, Brier score, reliability diagrams, temperature scaling) on the same runs.
+\end{itemize}
+
+\section{Related Work}
+\textbf{Datasets.} APTOS 2019~\cite{aptos2019}, IDRiD~\cite{porwal2018} and DDR~\cite{li2019ddr} provide five-grade fundus labels from different sites.
+
+\textbf{Preprocessing.} CLAHE~\cite{zuiderveld1994} and local-mean subtraction from a Kaggle competition report~\cite{graham2015} are widely used. Studies we found vary training settings rather than preprocessing alone; for example, one study of ResNet-50 grading examined input resolution, loss, augmentation and resampling and tested on two external datasets~\cite{huang2023}. A recent preprint on ordinal, uncertainty-aware DR grading trained on pooled APTOS, Messidor-2 and EyePACS data states that fundus cropping gave better results than other preprocessing in its experiments~\cite{elbellaj2026}; the text we read gives no ablation table or numbers for this statement and does not describe an unseen-dataset test, and no seeds or intervals are reported. We did not find a controlled, multi-seed comparison of how preprocessing changes the \emph{drop} on unseen datasets, but our search was limited (a handful of web searches, not a systematic review), so this is a statement about what we found, not a proof. Our crop-versus-enhancement control asks a similar question under controlled conditions.
+
+\textbf{Domain generalisation.} Cross-dataset drops in DR grading are documented. A benchmark with eight datasets and a method combining fundus-specific augmentation, a hybrid-supervised loss and domain-class re-balancing was proposed~\cite{che2023}; other work uses grade-conditioned augmentation with a domain-alignment loss~\cite{chokuwa2025} or a causality-inspired framework against spurious, device-induced cues~\cite{caudr2023}. These methods change the training recipe. We keep the recipe fixed and ask whether input preprocessing alone changes the drop.
+
+\textbf{Calibration.} We use expected calibration error and temperature scaling as defined by Guo \emph{et al.}~\cite{guo2017}.
+
+\section{Methodology}
+\subsection{Preprocessing variants}
+All images were first reduced to at most 768 pixels on the long side. Variants were: \emph{raw} (resize to $384{\times}384$, which distorts non-square images); \emph{crop} (crop to the retina and pad to a square, so the aspect ratio is kept); \emph{CLAHE} on the lightness channel after cropping; \emph{Ben} (local-mean subtraction with a Gaussian of 3\% of the width, masked to the retina to avoid a border ring); and \emph{CLAHE+Ben}.
+
+
+\subsection{Models and training}
+Models were ImageNet-pretrained MobileNetV3-L, ResNet-50 and ViT-S/16 (at 384 px), taken from timm~\cite{wightman2019}. All used class-weighted cross-entropy (weights from training labels only), AdamW (weight decay 0.01), a one-cycle schedule, batch size 32, 15 epochs, flips and 90-degree rotations, and bf16 precision. The learning rate was chosen per model and variant from $\{10^{-4}, 3\!\times\!10^{-4}, 10^{-3}\}$ using validation QWK only (seed 0); ties within 0.005 went to the smaller value. We then trained five seeds per cell and kept the epoch with the best validation QWK. The test split and the external sets were evaluated once, afterwards.
+
+\subsection{Calibration}
+Expected calibration error (15 equal-width bins on top-class confidence) and multiclass Brier score were computed from the saved logits of the 75 baseline runs. For temperature scaling, one temperature per run was fitted on the APTOS \emph{validation} logits by minimising negative log-likelihood and applied unchanged to the test and external logits~\cite{guo2017}. Scaling does not change the argmax, so QWK and accuracy are unchanged.
+
+\section{Experimental Setup}
+\subsection{Datasets and cleaning}
+We trained on APTOS 2019 and tested on its held-out split, then tested zero-shot on IDRiD and DDR. No model ever used IDRiD or DDR for training, tuning or epoch selection. A label-shuffle sanity check (MobileNetV3-L, raw, seven short 3-epoch runs with shuffled training labels) gave test QWK between $-0.12$ and $0.18$ (mean 0.06), far below the 0.89 of the real 15-epoch runs, so the pipeline does not produce agreement from nothing; the shorter training makes this a rough check. We read the data from public third-party mirrors, so we audited it first. APTOS lists 3,662 images; we removed 62 images in groups with conflicting labels and 96 redundant exact copies, leaving 3,504. We split 70/15/15 by label with a fixed seed, keeping duplicate groups together. APTOS has no patient identifiers, so splits are by image. A pixel-level check found five near-copies of training images in the validation or test split; we excluded them (524 test images remain). IDRiD (516 images) lost nine images (six with conflicting labels, three redundant), leaving 507. The same duplicates and conflicts appear in a second independent copy, so they are in the data as distributed. From the DDR test split (4,105 listed) we removed 346 ungradable images and 34 redundant copies, leaving 3,725; none was a near-copy of an APTOS image.
+
+\subsection{Metrics and statistics}
+The main metric is quadratic weighted kappa,
+\begin{equation}
+\kappa = 1-\frac{\sum_{ij} w_{ij}O_{ij}}{\sum_{ij} w_{ij}E_{ij}},\quad w_{ij}=\frac{(i-j)^2}{16},
+\end{equation}
+where $O$ is the confusion matrix and $E$ its chance expectation. We also report accuracy, macro-F1, AUC and recall for referable DR (grade $\ge 2$). The domain-shift drop of a cell is
+\begin{equation}
+\Delta=\kappa_{\mathrm{APTOS\ test}}-\kappa_{\mathrm{external}},
+\end{equation}
+and the effect of a variant $v$ is $\delta_v=\Delta_v-\Delta_{\mathrm{raw}}$, paired by model and seed and averaged over seeds. A negative $\delta_v$ means a smaller drop. Intervals come from 2,000 image bootstrap resamples (test and external images resampled independently, the same resample for all variants). Because this ignores training variance, we add a seed-level $t$-interval ($n=5$). We call an effect distinguishable from noise only if both intervals exclude zero and, for the main comparison, the Holm-corrected $p<0.05$ over the four variants of a model. This second interval was not in the original plan; it makes the rule stricter.
+
+\subsection{Implementation details}
+Training used one NVIDIA B200 GPU (shared by up to four concurrent runs), bf16 autocast, batch size 32, 15 epochs and the augmentation above. Summed per-run training time for the 75 baseline runs, the hybrid grid and their tuning was about 4 job-hours. Each cell used five seeds (0--4). We report mean $\pm$ s.d.\ across seeds, effect sizes with image-bootstrap and seed-level intervals, and Holm correction, rather than 5-fold Wilcoxon tests, which have too little power with five folds.
+
+\section{Results and Discussion}
+\subsection{Accuracy and domain shift}
+Table~\ref{tab:main} gives the results. On the APTOS test split, accuracy was 0.81--0.85 and QWK 0.87--0.90 for all 15 cells (the majority-class accuracy is 0.51). On IDRiD, accuracy fell to 0.44--0.56 and QWK to 0.67--0.75 (majority-class 0.33). On DDR, accuracy was 0.55--0.61 and QWK 0.39--0.60 (majority-class 0.50). The mean QWK drop was 0.17 (95\% CI 0.13--0.21) for IDRiD and 0.39 (0.35--0.42) for DDR, and every cell lost agreement. Referable-DR recall was 0.89--0.95 on APTOS, 0.75--0.87 on IDRiD and only 0.22--0.38 on DDR, so on DDR most referable cases were missed. Macro-F1, which weights all five grades equally, was 0.64--0.71 on APTOS, 0.36--0.47 on IDRiD and 0.32--0.42 on DDR, and the AUC for referable DR was 0.98--0.99, 0.92--0.96 and 0.79--0.88 (ranges of cell means). Accuracy alone would therefore hide how weak the minority grades are. Fig.~\ref{fig:q} shows the drop for each model and variant.
+
+\begin{table*}[t]
+\caption{Accuracy and QWK (mean $\pm$ s.d.\ over five seeds) by model and preprocessing. $^{\ddagger}$Exploratory model, not in the pre-specified plan.}
+\label{tab:main}
+\centering\scriptsize
+\input{../paper/generated/table_main.tex}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{../paper/figures/fig_drop.pdf}
+\caption{Drop in QWK from the APTOS test split to each external set (lower is better), by model and preprocessing. Bars: mean over five seeds; error bars: s.d.\ over seeds.}
+\label{fig:q}
+\end{figure*}
+
+\subsection{Does preprocessing reduce the drop?}
+Against raw images, 6 of the 12 planned comparisons on IDRiD were distinguishable from noise (Table~\ref{tab:eff}, left; Fig.~\ref{fig:eff}): all four variants for MobileNetV3-L ($\delta$ from $-0.056$ to $-0.076$) and Ben and CLAHE+Ben for ResNet-50 ($-0.055$, $-0.052$). ViT-S/16 showed no detectable effect. On DDR, all 12 differences were negative, but only 4 passed both intervals: ResNet-50 with crop, Ben and CLAHE+Ben ($-0.061$, $-0.111$, $-0.136$) and ViT-S/16 with CLAHE+Ben ($-0.104$). The hypothesis H-A, that enhancement does not shrink the drop, is therefore not supported for the CNNs. In-domain QWK did not rise either: differences on APTOS were small and of both signs.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{../paper/figures/fig_effect.pdf}
+\caption{Change in the QWK drop relative to raw images (left of zero means a smaller drop). Points: mean over five seeds; bars: 95\% image-bootstrap interval. A filled point passes the full rule under Metrics and statistics (both intervals exclude zero and the Holm-corrected $p<0.05$); a hollow point does not.}
+\label{fig:eff}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Change in QWK drop relative to raw images ($\delta$, 95\% image-bootstrap CI). Negative is better. $^{*}$: distinguishable from noise under the rule in the Methods section.}
+\label{tab:eff}
+\centering\scriptsize
+\resizebox{\columnwidth}{!}{\input{../paper/generated/table_effect_vs_raw.tex}}
+\end{table}
+
+\subsection{A control for image geometry}
+The raw variant squashes every image to a square, while the others keep the aspect ratio. IDRiD images are 3:2, so raw distorts them more. To separate geometry from contrast, we repeated the comparison with \emph{crop} as the reference (an analysis added after the original plan; Table~\ref{tab:effcrop}). On IDRiD, none of the three enhancement variants helped MobileNetV3-L beyond cropping, so its 0.06 gain over raw comes from geometry. For ResNet-50, Ben and CLAHE+Ben gave about $-0.035$, which passed the image interval but not the seed-level check. For ViT-S/16 only Ben was distinguishable ($-0.042$). On DDR, CLAHE+Ben reduced the drop for ResNet-50 by a further 0.075, and the ViT-S/16 difference of $-0.074$ passed only the image interval, while CLAHE was \emph{worse} than crop for MobileNetV3-L (by 0.048). The evidence for contrast enhancement beyond cropping is therefore inconsistent across models and datasets.
+
+\begin{table}[t]
+\caption{As Table~\ref{tab:eff}, with \emph{crop} as the reference (exploratory).}
+\label{tab:effcrop}
+\centering\scriptsize
+\resizebox{\columnwidth}{!}{\input{../paper/generated/table_effect_vs_crop.tex}}
+\end{table}
+
+\subsection{Probability calibration}
+Table~\ref{tab:cal} gives calibration error and Brier score from the baseline logits. On the APTOS test split, mean calibration error was 0.054 (ResNet-50), 0.075 (ViT-S/16) and 0.089 (MobileNetV3-L). On IDRiD it rose to 0.244, 0.310 and 0.335, so the models were far more confident than correct on the new camera. Raw images gave the highest IDRiD calibration error for MobileNetV3-L (0.415) and ResNet-50 (0.322); for ViT-S/16 crop was highest (0.346 versus 0.305 for raw). Across all 15 cells IDRiD calibration error ranged from 0.21 to 0.42. We then fitted one temperature per model on the APTOS \emph{validation} logits only~\cite{guo2017} and applied it unchanged to the test and IDRiD logits (the argmax, and so QWK, does not change). Mean test calibration error fell to 0.039 (MobileNetV3-L), 0.036 (ResNet-50) and 0.040 (ViT-S/16). On IDRiD, calibration error fell from 0.335, 0.244 and 0.310 to 0.208, 0.196 and 0.223, which is better but still about 5 times the in-domain value. A temperature fitted on the source dataset therefore does not fully transfer to a new camera. Fig.~\ref{fig:rel} shows pooled reliability diagrams on IDRiD before and after scaling.
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{../analysis_calibration/reliability_idrid.pdf}\caption{Pooled reliability diagrams on IDRiD for the 75 baseline runs (bins with at least 20 images). Dashed: perfect calibration.}\label{fig:rel}\end{figure}
+\begin{table}[t]
+\caption{Calibration error and Brier score (mean over five seeds).}
+\label{tab:cal}
+\centering\scriptsize
+\resizebox{\columnwidth}{!}{\begin{tabular}{lcccc}
+\toprule
+Model & Calib. error test & Calib. error IDRiD & Brier test & Brier IDRiD \\
+\midrule
+MobileNetV3-L & 0.089 & 0.335 & 0.259 & 0.798 \\
+ResNet-50 & 0.054 & 0.244 & 0.242 & 0.708 \\
+ViT-S/16 & 0.075 & 0.310 & 0.248 & 0.759 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Robustness checks}
+The selected learning rate sat on the edge of the grid for nine cells. Trying one step beyond the grid (validation only) did not improve validation QWK in eight of them (mean change $-0.009$ across those eight). In the ninth, ViT-S/16 on raw images, it did (+0.017). Re-running that cell at $3\times10^{-5}$ with five seeds raised its APTOS QWK from 0.876 to 0.888, lowered its IDRiD QWK from 0.715 to 0.702, and left every ViT-S/16 comparison indistinguishable from noise. A small hybrid network (MobileNetV3 features to stride 16 plus two transformer blocks, 3.7 M parameters; exploratory) performed like the other models and did not stand out. Finally, we re-ran three cells with the same seed and configuration (MobileNetV3-L raw, ResNet-50 CLAHE, ViT-S/16 crop). The first two reproduced QWK (test and IDRiD) and the best epoch exactly; the ViT-S/16 cell did not (same best epoch, but APTOS QWK 0.876 against 0.885 and IDRiD QWK 0.708 against 0.747; cause not diagnosed). We repeated all 15 seed-0 cells (the 10 CNN cells and the five ViT-S/16 cells) on the same GPU: every CNN cell reproduced QWK and best epoch exactly, but no ViT-S/16 cell did (best epoch changed; APTOS QWK differed by 0.002 to 0.037 and IDRiD QWK by 0.001 to 0.047). Differences of a few hundredths in ViT-S/16 cells are therefore within same-seed run-to-run variation.
+
+\subsection{Follow-up: augmentation, ensembling and calibration}
+After the main results we ran a second, pre-planned follow-up (its plan was written before any run). Training stayed on APTOS only, and nothing was tuned on IDRiD or DDR. \emph{Strong augmentation} (random brightness, contrast, gamma, saturation and colour gain per sample; blur, and random-resized crops per batch; crop variant, learning rates unchanged, five seeds) was compared with the baseline of the same seeds. A \emph{five-seed ensemble} averaged the softmax outputs of the baseline checkpoints; a temperature fitted on the ensemble's APTOS validation outputs was applied unchanged to the other sets. Table~\ref{tab:v3a} gives the results. Strong augmentation raised external QWK for all three models (IDRiD $+0.010$ to $+0.030$, DDR $+0.006$ to $+0.019$) and left APTOS QWK within 0.010. Accuracy did not always follow QWK: for ViT-S/16 the QWK gain on IDRiD (+0.030) came with an accuracy change of $-0.009$, and on DDR (+0.017 QWK) accuracy fell by 0.013, because QWK rewards smaller grading errors and accuracy does not. No gain met our rule, because every seed-level interval included zero (for ResNet-50 and ViT-S/16 the image interval excluded zero on both sets), so we call it a trend, not an improvement. The ensemble was distinguishable from the mean single seed only for MobileNetV3-L on IDRiD ($+0.019$, interval 0.001 to 0.036). It made ViT-S/16 on DDR worse ($-0.011$) and gave a distinguishable in-domain gain only for ViT-S/16 on the APTOS test split ($+0.017$, interval 0.007 to 0.028), all at five times the compute. Ensembling lowered calibration error on every set (for example IDRiD 0.347 to 0.265 for MobileNetV3-L); temperature scaling helped further for MobileNetV3-L (0.200) and ViT-S/16 (0.261) but not for ResNet-50 (0.162 to 0.175). External calibration error stayed between 0.16 and 0.30 on IDRiD and DDR, so these steps reduce, but do not remove, the shift problem.
+\begin{table}[t]\centering\caption{Follow-up on IDRiD and DDR. Change in QWK / change in accuracy against the baseline with the same seeds (strong augmentation) or the mean single seed (ensemble); $^{*}$ QWK image-bootstrap interval excludes zero. IDRiD calibration error: single seed mean / ensemble, and ensemble with temperature.}\label{tab:v3a}\scriptsize\setlength{\tabcolsep}{2pt}
+\resizebox{\columnwidth}{!}{\input{../paper/generated/table_v3_a.tex}}
+\end{table}
+
+\subsection{Discussion and limitations}
+\textbf{What the results suggest.} Cropping the retina and keeping its aspect ratio is the most consistent gain for the CNNs, and it explains the whole gain for MobileNetV3-L. For ResNet-50 and ViT-S/16, contrast enhancement beyond cropping helped in a few cells (for example CLAHE+Ben on DDR) but not consistently. This is a statement about our recipe and these datasets, not a general law. Calibration does not transfer: a temperature fitted on the source data removes only part of the IDRiD overconfidence.
+
+\textbf{Limits.} (1) APTOS has no patient identifiers, so images of one person may fall in different splits, and all three datasets came from third-party mirrors that we could not check against the official releases. (2) The registered plan fixed the hypothesis, the primary comparison and the learning-rate grid, but it did not name the models or the five-seed design. Several analyses were added after it (tie rule, crop control, seed-level interval, sensitivity runs, hybrid model, calibration) and are exploratory. The plan was not deposited with an external registry, and apart from the DS-CAOF plan the plan files were not under version control, so their timing rests on our record only. (3) The two external sets differ in camera, population and grading practice, so one number cannot describe ``domain shift''. (4) One resolution, one loss and one augmentation recipe were used; the main learning-rate grid had three values. (5) Same-seed reruns of ViT-S/16 cells differed by up to 0.037 QWK on APTOS and 0.047 on IDRiD, so its small differences are not interpretable. (6) The follow-up was planned before it was run but after the main results were known, and its augmentation was fixed beforehand, not searched. (7) Low referable recall on DDR means these models are not fit for screening, so these are research benchmarks and not clinical results.
+
+\FloatBarrier
+\section{Conclusion and Future Work}
+Preprocessing reduced the cross-dataset drop in some cells, mainly for the CNNs (6 of 12 planned comparisons on IDRiD and 4 of 12 on DDR), and for MobileNetV3-L the gain came from cropping and aspect handling; for the other models the benefit of contrast enhancement beyond cropping was small and inconsistent. All models lost much agreement on new cameras, became overconfident, and missed most referable cases on DDR. Future work should use patient-level splits, more external sites and test whether training-time changes, not input preprocessing, close the gap.
+
+\bibliographystyle{IEEEtran}
+\bibliography{paper_a}
+\end{document}
