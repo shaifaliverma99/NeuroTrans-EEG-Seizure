@@ -1,0 +1,21 @@
+\begin{tabular}{llccccccc}
+\toprule
+Model & Prec. & Seeds & Size (MB) & APTOS acc. & APTOS QWK & IDRiD acc. & IDRiD QWK & Latency (ms) \\
+\midrule
+MobileNetV3-L & fp32 & 3 & 16.0 & 0.837 & 0.890\,{\scriptsize$\pm$0.011} & 0.497 & 0.722\,{\scriptsize$\pm$0.016} & 12.3 \\
+MobileNetV3-L & fp16 & 3 & 8.0 & 0.836 & 0.890\,{\scriptsize$\pm$0.011} & 0.497 & 0.721\,{\scriptsize$\pm$0.013} & 4.0$^{\S}$ \\
+MobileNetV3-L & int8 & 3 & 4.5 & 0.342 & 0.275\,{\scriptsize$\pm$0.166} & 0.310 & 0.384\,{\scriptsize$\pm$0.077} & 25.4 \\
+\midrule
+Hybrid & fp32 & 3 & 5.8 & 0.835 & 0.888\,{\scriptsize$\pm$0.018} & 0.510 & 0.750\,{\scriptsize$\pm$0.024} & 22.1 \\
+Hybrid & fp16 & 3 & 2.9 & 0.835 & 0.888\,{\scriptsize$\pm$0.019} & 0.513 & 0.755\,{\scriptsize$\pm$0.024} & 4.3$^{\S}$ \\
+Hybrid & int8 & 3 & 3.7 & 0.587 & 0.441\,{\scriptsize$\pm$0.149} & 0.373 & 0.328\,{\scriptsize$\pm$0.146} & 27.9 \\
+\midrule
+ResNet-50 & fp32 & 3 & 89.6 & 0.826 & 0.885\,{\scriptsize$\pm$0.008} & 0.483 & 0.705\,{\scriptsize$\pm$0.012} & 190.7 \\
+ResNet-50 & fp16 & 3 & 44.8 & 0.827 & 0.885\,{\scriptsize$\pm$0.008} & 0.484 & 0.705\,{\scriptsize$\pm$0.014} & 3.8$^{\S}$ \\
+ResNet-50 & int8 & 3 & 22.9 & 0.793 & 0.865\,{\scriptsize$\pm$0.007} & 0.462 & 0.699\,{\scriptsize$\pm$0.011} & 56.0 \\
+\midrule
+ViT-S/16 & fp32 & 3 & 83.3 & 0.830 & 0.887\,{\scriptsize$\pm$0.012} & 0.489 & 0.703\,{\scriptsize$\pm$0.019} & 271.2 \\
+ViT-S/16 & fp16 & 3 & 41.7 & 0.830 & 0.887\,{\scriptsize$\pm$0.012} & 0.489 & 0.703\,{\scriptsize$\pm$0.019} & 3.8$^{\S}$ \\
+ViT-S/16 & int8 & 3 & 82.5 & 0.831 & 0.889\,{\scriptsize$\pm$0.003} & 0.498 & 0.698\,{\scriptsize$\pm$0.012} & 299.8 \\
+\bottomrule
+\end{tabular}

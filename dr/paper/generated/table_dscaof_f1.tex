@@ -1,0 +1,19 @@
+\begin{tabular}{llccc}
+\toprule
+Model & Loss/prep. & APTOS & IDRiD & DDR \\
+\midrule
+ResNet-50 & CE, crop & 0.671 & 0.400 & 0.351 \\
+SwinV2-T & CE, crop & 0.675 & 0.390 & 0.392 \\
+ConvNeXt-V2-T & CE, crop & 0.683 & 0.436 & 0.412 \\
+FastViT-SA12 & CE, crop & 0.670 & 0.382 & 0.363 \\
+DS-CAOF concat & CE, crop & 0.701 & 0.419 & 0.396 \\
+DS-CAOF cross & CE, crop & 0.687 & 0.386 & 0.408 \\
+DS-CAOF cross & focal, crop & 0.680 & 0.410 & 0.399 \\
+DS-CAOF cross & focal+CORAL, crop & 0.689 & 0.396 & 0.399 \\
+DS-CAOF cross & focal+sQWK, crop & 0.664 & 0.428 & 0.415 \\
+DS-CAOF cross & CE, raw & 0.666 & 0.432 & 0.372 \\
+DS-CAOF cross & CE, clahe & 0.694 & 0.379 & 0.380 \\
+DS-CAOF cross & CE, ben & 0.682 & 0.437 & 0.383 \\
+DS-CAOF cross & CE, clahe+ben & 0.691 & 0.443 & 0.401 \\
+\bottomrule
+\end{tabular}

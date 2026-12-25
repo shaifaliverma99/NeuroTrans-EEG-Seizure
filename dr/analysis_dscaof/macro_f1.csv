@@ -1,0 +1,14 @@
+model,loss,variant,macro_f1_aptos,macro_f1_idrid,macro_f1_ddr
+resnet50,ce,crop,0.6711,0.3995,0.3508
+swinv2_tiny,ce,crop,0.6748,0.3896,0.3918
+convnextv2_tiny,ce,crop,0.683,0.4359,0.4117
+fastvit_sa12,ce,crop,0.6699,0.3817,0.3628
+dscaof-concat,ce,crop,0.7012,0.4187,0.3962
+dscaof-cross,ce,crop,0.6871,0.3857,0.4085
+dscaof-cross,focal,crop,0.6799,0.4103,0.3986
+dscaof-cross,focal_coral,crop,0.6885,0.3961,0.3992
+dscaof-cross,focal_qwk,crop,0.6635,0.4282,0.4154
+dscaof-cross,ce,raw,0.6657,0.4325,0.3715
+dscaof-cross,ce,clahe,0.6944,0.3788,0.3802
+dscaof-cross,ce,ben,0.6818,0.4366,0.3834
+dscaof-cross,ce,clahe_ben,0.691,0.4433,0.4012
